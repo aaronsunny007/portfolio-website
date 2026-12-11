@@ -20,10 +20,18 @@ function Display({ p, id }) {
           <span className="bay-area">{p.area}</span>
           <h3 className="bay-title">{p.title}</h3>
         </div>
-        <a className="btn btn-primary btn-edge" href={p.repo} target="_blank" rel="noreferrer" aria-label={`View the ${p.title} repository on GitHub`}>
-          View code
-          <Arrow />
-        </a>
+        <div className="bay-links">
+          {p.demo && (
+            <a className="btn btn-secondary btn-edge" href={p.demo} target="_blank" rel="noreferrer" aria-label={`Open the ${p.title} live demo`}>
+              Live demo
+              <Arrow />
+            </a>
+          )}
+          <a className="btn btn-primary btn-edge" href={p.repo} target="_blank" rel="noreferrer" aria-label={`View the ${p.title} repository on GitHub`}>
+            View code
+            <Arrow />
+          </a>
+        </div>
       </header>
       <div className="bay-main">
         <figure className="bay-art" aria-label={p.flow}>
