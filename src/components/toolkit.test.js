@@ -38,12 +38,6 @@ test('private and unread repos are never an evidence destination', () => {
   for (const s of slugs) assert.ok(projects.some((p) => p.slug === s) || data.supportProjects[s], `${s} has no public destination`);
 });
 
-test('Tom & Ollie stays built, not deployed, on every tool that cites it', () => {
-  const uses = data.tools.flatMap((t) => t.uses.filter((u) => u.p === 'tom-and-ollie').map((u) => ({ t: t.id, note: u.note })));
-  assert.ok(uses.length >= 4);
-  for (const { t, note } of uses) assert.match(note, /not deployed/i, `${t} implies Tom & Ollie is live`);
-});
-
 test('a test target, benchmark or config is never labelled as shipped code', () => {
   const kind = (id, slug) => KIT.byId[id].uses.find((u) => u.project.slug === slug).kind;
   assert.equal(kind('juice-shop', 'aegis'), 'target');
@@ -57,7 +51,7 @@ test('a test target, benchmark or config is never labelled as shipped code', () 
 
 test('a tool whose projects use it in different ways says "related"; one kind names the relationship', () => {
   assert.equal(countLabel(KIT.byId.ollama), '4 related projects');
-  assert.equal(countLabel(KIT.byId['github-actions']), 'Used in 8 projects');
+  assert.equal(countLabel(KIT.byId['github-actions']), 'Used in 7 projects');
   assert.equal(countLabel(KIT.byId.kappa), 'Applied in 1 project');
 });
 
@@ -71,8 +65,8 @@ test('the console opens on a real tool with real evidence', () => {
 test('a tool with several projects lists each, and picking one swaps the explanation', () => {
   let st = pickTool(start(), 'github-actions');
   const v = view(KIT, st);
-  assert.equal(v.tool.uses.length, 8);
-  assert.equal(new Set(v.tool.uses.map((u) => u.project.slug)).size, 8);
+  assert.equal(v.tool.uses.length, 7);
+  assert.equal(new Set(v.tool.uses.map((u) => u.project.slug)).size, 7);
   st = pickProject(st, 'aegis');
   assert.equal(view(KIT, st).use.project.slug, 'aegis');
   assert.match(view(KIT, st).use.note, /Go tests/);
@@ -115,9 +109,9 @@ test('search resolves an alias to its tool, group and evidence', () => {
 });
 
 test('search reaches tools by project name and capability group, with context', () => {
-  const r = search(KIT, 'tom & ollie');
-  assert.ok(r.items.length && r.items.every((x) => x.context === 'Tom & Ollie'));
-  assert.ok(r.items.some((x) => x.tool.id === 'fastapi'));
+  const r = search(KIT, 'aegis');
+  assert.ok(r.items.length && r.items.every((x) => x.context === 'AEGIS'));
+  assert.ok(r.items.some((x) => x.tool.id === 'go'));
   const g = search(KIT, 'safety cell');
   assert.ok(g.items.length && g.items.every((x) => x.tool.group === 'security'));
 });

@@ -6,7 +6,7 @@
 //  - Relationships use project slugs (content/projects.js), never display strings. toolkit.test.js fails on any unknown slug.
 //  - One record per technology. Aliases are search-only. Planned services (Neon, Supabase) and private repos are not here.
 //  - A use has a `kind` so a test target, a benchmark or a config file is never shown as the same claim as shipped code.
-//  - Notes say what the tool did in that project, nothing more. Tom & Ollie is built but not deployed, so its notes say so.
+//  - Notes say what the tool did in that project, nothing more.
 //  - Technologies only declared as dependencies (this site's Tailwind and React Router) are left out: nothing imports them.
 
 export const KINDS = {
@@ -152,7 +152,6 @@ export const tools = [
   { id: 'fastapi', name: 'FastAPI', group: 'backend', section: 'apis', type: 'Framework', featured: true, aliases: ['uvicorn'], uses: [
     u('warden', 'implemented', 'Exposes the detection service through an API.'),
     u('ledger', 'implemented', 'Serves the question-answering API.'),
-    u('tom-and-ollie', 'implemented', 'Implements the storefront relaunch backend. Built; not deployed.'),
     u('cicd-mlops', 'implemented', 'Serves the failure-prediction model.'),
   ] },
   { id: 'fastify', name: 'Fastify', group: 'backend', section: 'apis', type: 'Framework', featured: true, uses: [
@@ -168,7 +167,6 @@ export const tools = [
   { id: 'pydantic', name: 'Pydantic', group: 'backend', section: 'apis', type: 'Library', aliases: ['validation'], uses: [
     u('ledger', 'implemented', 'Defines parsing and validation models.'),
     u('llm-eval-redteam', 'implemented', 'Defines data models for the command-line evaluation harness.'),
-    u('tom-and-ollie', 'implemented', 'Defines request and response models for the relaunch backend. Built; not deployed.'),
   ] },
   { id: 'zod', name: 'Zod', group: 'backend', section: 'apis', type: 'Library', aliases: ['schemas'], uses: [
     u('warden', 'implemented', 'Validates requests at the TypeScript gateway.'),
@@ -191,7 +189,6 @@ export const tools = [
   ] },
   { id: 'sqlalchemy', name: 'SQLAlchemy', group: 'backend', section: 'storage', type: 'ORM', featured: true, aliases: ['orm'], uses: [
     u('warden', 'implemented', 'Handles database access for the detection service.'),
-    u('tom-and-ollie', 'implemented', 'Handles database access for the storefront backend. Built; not deployed.'),
   ] },
   { id: 'alembic', name: 'Alembic', group: 'backend', section: 'storage', type: 'Migration tool', aliases: ['migrations'], uses: [
     u('warden', 'implemented', 'Manages database schema migrations for the detection service.'),
@@ -329,7 +326,6 @@ export const tools = [
     u('llm-eval-redteam', 'implemented', 'Runs the evaluation gate and release workflow.'),
     u('financial-nrf', 'implemented', 'Runs CI and the documentation-site workflow.'),
     u('pulsecity', 'implemented', 'Runs CI, collection and deployment workflows.'),
-    u('tom-and-ollie', 'implemented', 'Runs the relaunch project’s tests. The storefront was not deployed.'),
     u('cicd-mlops', 'implemented', 'Connects training, evaluation and deployment steps.'),
   ] },
   { id: 'github-pages', name: 'GitHub Pages', group: 'cloud', section: 'delivery', type: 'Hosting / workflow', uses: [
@@ -343,7 +339,6 @@ export const tools = [
   ] },
   { id: 'pytest', name: 'pytest', group: 'cloud', section: 'testing', type: 'Testing', featured: true, uses: [
     u('ledger', 'test', 'Runs the Python test suite.'),
-    u('tom-and-ollie', 'test', 'Tests the storefront backend. Built; not deployed.'),
   ] },
   { id: 'playwright', name: 'Playwright', group: 'cloud', section: 'testing', type: 'Browser testing', featured: true, aliases: ['browser tests', 'e2e'], uses: [
     u('ledger', 'test', 'Runs interface smoke tests.'),

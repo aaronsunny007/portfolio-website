@@ -47,7 +47,7 @@ export const profile = {
 // The roles panel, shared by the hero and the Finish Line. Target roles only: not past titles, not a claim of seniority.
 export const rolesPanel = {
   heading: 'Put me on the build.',
-  intro: 'My focus is AI engineering, security and the software that connects them.',
+  intro: 'I’m looking for graduate and junior roles in the UK: AI engineering, security and the software that connects them.',
   support: 'I’m looking for work I can take responsibility for, with a team that cares about the details.',
   label: 'Roles Sunny Aaron is targeting',
 };
@@ -60,7 +60,7 @@ export const roles = [
 
 export const roleCount = roles.reduce((n, g) => n + g.titles.length, 0);
 
-// `kind` drives the card's colour (Education, Internship or Project); `meta` is the line shown. Projects are never presented as jobs or degrees.
+// `kind` drives the card's colour (Education, Internship, Experience or Project); `meta` is the line shown. Projects are never presented as jobs or degrees.
 // `evidence` lists the projects (slugs in projects.js) behind a card. `point` is the detail behind "Read the details". `status` is a truthful qualifier.
 // The journey: six chapters, each with one of Aaron's own photographs. `photo.pos` / `posM` are the focal points for the wide and the stacked layout;
 // swap a photo by changing `src`, `alt` and the focal points here. Chapter 05's file is awaited: drop it in at the path below.
@@ -79,10 +79,8 @@ export const milestones = [
     notes: 'The study covers two financial datasets and four open models, comparing how reliability scores respond when the supporting material changes.',
     evidence: [{ slug: 'financial-nrf', label: 'Explore Financial-NRF' }],
     photo: { src: 'images/journey/04-financial-nrf.webp', alt: 'Sunny Aaron laughing in sunglasses and a patterned shirt at a café table, with an iced drink.', pos: '50% 52%', posM: '50% 52%' } },
-  { id: 'tom-and-ollie', label: 'Tom & Ollie', kind: 'Project', meta: 'Client relaunch / 2026', title: 'Built around a real business.', text: 'A storefront relaunch for a Belfast cheesemonger, covering the backend, chilled-delivery checkout and order administration.',
-    status: 'Built · Not deployed',
-    notes: 'The relaunch was built with a FastAPI backend but did not proceed to deployment. The repository documents the storefront and backend work.',
-    evidence: [{ slug: 'tom-and-ollie', label: 'Explore Tom & Ollie' }],
+  { id: 'tom-and-ollie', label: 'Tom & Ollie', kind: 'Experience', meta: 'Work / Production unit', title: 'An agent the whole team plans from.', text: 'At Tom & Ollie’s production unit I prepare product, run pH checks to spec and make sure everything each order needs is ready and out of the prep room on time. I also work with the unit’s data: product quality analysis, and deciding which older stock to discard and which to reuse.',
+    notes: 'I built and maintain an AI agent that narrows down and prioritises each day’s work. I run it and share what it produces, and the whole team plans from it.',
     photo: { src: 'images/journey/05-tom-and-ollie.webp', alt: 'Sunny Aaron in a cream polo, looking to one side in front of a stone wall, with a castle on a rock behind him.', pos: '68% 47%', posM: '68% 46%' } },
   { id: 'warden-aegis', label: 'Warden & AEGIS', kind: 'Project', meta: 'Security projects / 2026', title: 'The defence gets tested too.', text: 'Warden validates candidate defences before enforcement. AEGIS checks generated blocking rules against traffic before deployment.',
     notes: 'Warden uses an eight-stage validation gate for candidate defences. AEGIS connects attack detection, rule generation and traffic checks before rule deployment.',
