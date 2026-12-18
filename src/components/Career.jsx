@@ -79,7 +79,23 @@ export default function Career({ reduceMotion, flat }) {
     const cards = [...dock.querySelectorAll('.chapter-slot')];
     const portrait = matchMedia('(max-width: 899px), (max-aspect-ratio: 23/20)');
     const short = matchMedia('(max-height: 560px) and (orientation: landscape)');
-    view.layer = layer.current;
+    const spread = layer.current;
+    view.layer = spread;
+    // Paint the first spread behind the hero before the road appears.
+    let paintFrame;
+    const finishPaint = () => {
+      delete spread.dataset.prepare;
+      spread.inert = false;
+      window.removeEventListener('scroll', finishPaint);
+    };
+    if (!reduceMotion && !scrollY && !location.hash && !location.search.includes('checkpoint')) {
+      spread.inert = true;
+      spread.dataset.prepare = '';
+      window.addEventListener('scroll', finishPaint, { once: true });
+      paintFrame = requestAnimationFrame(() => {
+        paintFrame = requestAnimationFrame(finishPaint);
+      });
+    }
     let cur = -1;
     const apply = (progress) => {
       const { t, xo, ex, chapter, selected } = journeyAt(progress);
@@ -130,6 +146,8 @@ export default function Career({ reduceMotion, flat }) {
     });
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(paintFrame);
+      finishPaint();
       ctx.revert();
       view.layer = null;
       view.ex = 0;

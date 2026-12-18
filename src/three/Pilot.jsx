@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { Quaternion, Vector3 } from 'three';
+import { BufferGeometry, Group, Mesh, MeshLambertMaterial, Quaternion, Vector3, Vector4 } from 'three';
 import { clock, smooth } from './timeline';
 
 const URL = window.portfolioAssets?.['models/sunny.glb'] ?? import.meta.env.BASE_URL+'models/sunny.glb';
@@ -56,9 +56,51 @@ function fit(source){
   return {actor,head,rest:head.quaternion.clone(),turn:new Quaternion(),basis:rot(head.parent)};
 }
 
+// The chase camera only sees a fixed seated pose through the tinted glass.
+// Bake that pose once. Keep the animated skeleton for the close-up opening.
+function seated(actor) {
+  const seat = new Group();
+  const v = new Vector4();
+  actor.updateMatrixWorld(true);
+  actor.traverse(o => {
+    if (!o.isMesh) return;
+    const source = o.material;
+    // These parts are fully inside the closed mouth or under the dash.
+    if (/teeth_base|tongue01|shoes02/.test(source.name)) return;
+    const geometry = new BufferGeometry();
+    geometry.setIndex(o.geometry.index);
+    const {position, normal, uv} = o.geometry.attributes;
+    if (uv) geometry.setAttribute('uv', uv);
+    for (const [key, attr] of [['position', position], ['normal', normal]]) {
+      const baked = attr.clone();
+      if (o.isSkinnedMesh) {
+        for (let i=0; i<attr.count; i++) {
+          v.set(attr.getX(i), attr.getY(i), attr.getZ(i), key === 'position' ? 1 : 0);
+          o.applyBoneTransform(i, v);
+          baked.setXYZ(i, v.x, v.y, v.z);
+        }
+      }
+      geometry.setAttribute(key, baked);
+    }
+    const material = new MeshLambertMaterial({
+      color: source.color, map: source.map, alphaTest: source.alphaTest, side: source.side,
+    });
+    const mesh = new Mesh(geometry, material);
+    mesh.applyMatrix4(o.matrixWorld);
+    seat.add(mesh);
+  });
+  return seat;
+}
+
 export default function Pilot({ driving=false }){
   const {scene}=useGLTF(URL);
-  const rig=useMemo(()=>fit(scene),[scene]);
+  const rig=useMemo(()=>{
+    const fitted=fit(scene);
+    return driving ? fitted : { actor: seated(fitted.actor) };
+  },[scene, driving]);
+  useEffect(()=>()=> {
+    if (!driving) rig.actor.children.forEach(m=>{m.geometry.dispose();m.material.dispose();});
+  },[rig, driving]);
   useFrame(()=>{
     if(!driving) return;
     const {head,rest,basis,turn}=rig;

@@ -1,3 +1,4 @@
+import { useTrackWarmup } from './useTrackWarmup';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import Pilot from './Pilot';
@@ -97,6 +98,9 @@ export default function DriftCar({ low, still }) {
   const groundYaw = useRef(); // the footprint on the road: it turns with the body's slide, but does not lean with it
   const poolMesh = useRef();
   const shadowMat = useRef();
+
+  const shell = useRef();
+  useTrackWarmup(root, still, shell);
 
   const car = useMemo(() => {
     const m = scene.clone(true);
@@ -217,7 +221,10 @@ export default function DriftCar({ low, still }) {
   useFrame((state, dtRaw) => {
     const g = root.current;
     const on = view.ws > 0.01;
-    g.visible = on;
+    // Keep the light count constant across the bridge. Hiding the lights
+    // as well would swap shader variants on every road material.
+    shell.current.visible = groundYaw.current.visible = on;
+    if (!on) poolMesh.current.visible = false;
     smoke.mat.uniforms.uScale.value = size.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     if (!on) return;
     const dt = Math.min(dtRaw, 0.05);
@@ -293,7 +300,7 @@ export default function DriftCar({ low, still }) {
     }
 
     // smoke: a thin plume off the rear tyres while it slides, and one short burst when it lands
-    g.updateMatrixWorld(true);
+    g.updateWorldMatrix(true, false);
     const { pool } = smoke;
     const spawn = (x, y, z, big) => {
       const p = pool[smoke.cursor];
@@ -349,27 +356,29 @@ export default function DriftCar({ low, still }) {
   const bladeMat = { color: BLADE, emissive: BLADE, emissiveIntensity: 0.1, roughness: 0.55, metalness: 0.2, side: THREE.DoubleSide, fog: false };
   return (
     <>
-      <group ref={root} visible={false} scale={SCALE}>
+      <group ref={root} scale={SCALE}>
         <group ref={body}>
-          <primitive object={car.m} />
-          <Pilot />
-          {/* neon-green blades: a skirt and a fender flick down each side, a splitter and a tail strip */}
-          {[1, -1].map((s) => (
-            <group key={s}>
-              <mesh geometry={skirt} position={[s > 0 ? w : -w - 0.022, 0.2, -0.9]} scale={[s, 1, 1]}>
-                <meshStandardMaterial {...bladeMat} />
-              </mesh>
-              <mesh geometry={flick} position={[s > 0 ? w * 0.97 : -w * 0.97 - 0.022, 0.5, 0.95]} scale={[s, 1, 1]}>
-                <meshStandardMaterial {...bladeMat} />
-              </mesh>
-            </group>
-          ))}
-          <mesh geometry={edge} position={[0, 0.07, zMax - 0.04]}>
-            <meshStandardMaterial {...bladeMat} />
-          </mesh>
-          <mesh geometry={edge} position={[0, 0.5, zMin + 0.02]} scale={[0.9, 1, 1]}>
-            <meshStandardMaterial {...bladeMat} />
-          </mesh>
+          <group ref={shell} visible={false}>
+            <primitive object={car.m} />
+            <Pilot />
+            {/* neon-green blades: a skirt and a fender flick down each side, a splitter and a tail strip */}
+            {[1, -1].map((s) => (
+              <group key={s}>
+                <mesh geometry={skirt} position={[s > 0 ? w : -w - 0.022, 0.2, -0.9]} scale={[s, 1, 1]}>
+                  <meshStandardMaterial {...bladeMat} />
+                </mesh>
+                <mesh geometry={flick} position={[s > 0 ? w * 0.97 : -w * 0.97 - 0.022, 0.5, 0.95]} scale={[s, 1, 1]}>
+                  <meshStandardMaterial {...bladeMat} />
+                </mesh>
+              </group>
+            ))}
+            <mesh geometry={edge} position={[0, 0.07, zMax - 0.04]}>
+              <meshStandardMaterial {...bladeMat} />
+            </mesh>
+            <mesh geometry={edge} position={[0, 0.5, zMin + 0.02]} scale={[0.9, 1, 1]}>
+              <meshStandardMaterial {...bladeMat} />
+            </mesh>
+          </group>
           {/* a restrained green on the lower body: two low lights just outside the sills, where the strips under the chassis would spill */}
           {[1, -1].map((x) => (
             <pointLight key={x} position={[x * (w + 0.25), 0.07, 0]} color={GREEN} intensity={2.2} distance={1.7} decay={2} />

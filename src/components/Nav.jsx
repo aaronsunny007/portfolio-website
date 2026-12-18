@@ -1,3 +1,4 @@
+import { scroller } from '../scroller';
 import { seasons } from '../content/seasons';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FaGithub } from 'react-icons/fa';
@@ -70,7 +71,7 @@ export default function Nav({ visible }) {
         <ul className="rail" ref={list}>
           {LINKS.map(([href, label], i) => (
             <li key={href} ref={(el) => (items.current[i] = el)}>
-              <a href={href} aria-current={i === at ? 'true' : undefined}>
+              <a href={href} onClick={href === '#track' ? scroller.followTrack : undefined} aria-current={i === at ? 'true' : undefined}>
                 {label}
               </a>
             </li>

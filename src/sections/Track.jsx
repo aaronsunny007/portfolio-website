@@ -1,3 +1,4 @@
+import { scroller } from '../scroller';
 import Season from '../components/Season';
 import { journeyHead } from '../content/profile';
 import Career from '../components/Career';
@@ -9,7 +10,7 @@ export default function Track({ reduceMotion, flat }) {
   return (
     <section className="section track" id="track" aria-labelledby="track-title" ref={ref}>
       <div className={'grid-start' + (reduceMotion || flat ? ' is-direct' : '')}>
-        <a className="climb-intro reveal" href="#career">
+        <a className="climb-intro reveal" href="#career" onClick={scroller.followTrack}>
           <Season number={2} />
           <h2 id="track-title">{journeyHead.title}</h2>
           <p>{journeyHead.intro}<Arrow kind="down" /></p>

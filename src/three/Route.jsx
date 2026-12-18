@@ -1,3 +1,4 @@
+import { useTrackWarmup } from './useTrackWarmup';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -29,6 +30,7 @@ const LIT_GLOW = [[-0.45, 0.01], [0.45, 0.01]];
 export default function Route({ low, still }) {
   const group = useRef();
   const gates = useRef([]);
+  useTrackWarmup(group, still);
 
 
   const tex = useMemo(() => routeTexture(), []);
@@ -112,7 +114,6 @@ export default function Route({ low, still }) {
 
     g.position.set(0, RY, view.zr);
     g.rotation.y = Math.PI / 2; // the route runs away from the camera, like the road
-    g.updateMatrixWorld();
     mats.current.forEach((m) => (m.opacity = m.userData.base * view.deckLight));
 
     const u = view.driveU;

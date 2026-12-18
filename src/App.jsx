@@ -45,8 +45,16 @@ export default function App({ reduceMotion }) {
   const nightLive = !!reached('end') || !heroActive;
   const showNight = webgl && (roadBuilt || nightLive);
   useEffect(() => {
-    if (ready && webgl && !reduceMotion) loadNight().catch(() => {});
-  }, [ready, webgl, reduceMotion]);
+    if (!webgl || reduceMotion) return;
+    // Start fetching the road and both GLBs during the dial.
+    const warm = () => loadNight().catch(() => {});
+    if (window.requestIdleCallback) {
+      const id = window.requestIdleCallback(warm, { timeout: 900 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(warm, 350);
+    return () => clearTimeout(id);
+  }, [webgl, reduceMotion]);
 
   useEffect(installPointerFx, []);
 

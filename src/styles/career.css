@@ -6,6 +6,12 @@
   overflow: clip;
   height: 100svh;
 }
+.career-layer[data-prepare][data-on="0"] {
+  z-index: -1;
+  visibility: visible;
+  opacity: .01;
+  will-change: opacity;
+}
 .chapter-dock {
   position: absolute;
   inset: calc(var(--nav-h) + 12px) 0 var(--pass-foot);
