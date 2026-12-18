@@ -1,3 +1,4 @@
+import { seasons } from '../content/seasons';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FaGithub } from 'react-icons/fa';
 import { profile } from '../content/profile';
@@ -9,7 +10,6 @@ const LINKS = [
   ['#finish', 'Contact'],
 ];
 
-const SEASONS = ['Ignition', 'Pit Crew', 'The Track', 'The Garage', 'Finish Line'];
 
 export default function Nav({ visible }) {
   const [current, setCurrent] = useState('');
@@ -19,25 +19,23 @@ export default function Nav({ visible }) {
 
   useEffect(() => {
     const ids = ['ignition', ...LINKS.map(([h]) => h.slice(1))];
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            setCurrent(e.target.id);
-            history.replaceState(null, '', e.target.id === 'ignition' ? window.location.pathname + window.location.search : '#' + e.target.id);
-          }
-        });
-      },
-      { rootMargin: '-45% 0px -50% 0px' }
-    );
-    ids.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) io.observe(el);
-    });
-    const onScroll = () => setScrolled(window.scrollY > window.innerHeight * 0.6);
+    const sections = ids.map(id=>document.getElementById(id)).filter(Boolean);
+    let previous;
+    // The Garage rises into view underneath the last checkpoint. Track
+    // remains active until the project clears the bottom of the cockpit.
+    const onScroll = () => {
+      setScrolled(window.scrollY > window.innerHeight * 0.6);
+      const active = sections.findLast(el=>el.getBoundingClientRect().top <= innerHeight * (el.id==='garage' ? .60 : .48));
+      if (!active || previous === active.id) return;
+      previous=active.id;
+      setCurrent(active.id);
+      history.replaceState(null, '', active.id === 'ignition' ? window.location.pathname + window.location.search : '#' + active.id);
+    };
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
     return () => {
-      io.disconnect();
+      window.removeEventListener('resize', onScroll);
       window.removeEventListener('scroll', onScroll);
     };
   }, []);
@@ -66,7 +64,7 @@ export default function Nav({ visible }) {
     <header className={`nav ${visible || scrolled ? 'is-on' : ''} ${scrolled ? 'is-solid' : ''}`}>
       <a className="nav-mark" href="#ignition" aria-label={`${profile.first} ${profile.last} — home`}>
         {profile.first}
-        <span>.</span>
+        <span>.</span><small>{profile.role}</small>
       </a>
       <nav aria-label="Main">
         <ul className="rail" ref={list}>
@@ -83,7 +81,7 @@ export default function Nav({ visible }) {
       <div className="nav-right">
         <span className="nav-sector">
           <span aria-hidden="true">S{sector} / 4</span>
-          <span className="sr-only">Season {sector}: {SEASONS[sector]}</span>
+          <span className="sr-only">Season {sector}: {seasons[sector]}</span>
         </span>
         {/* GitHub stays here whatever else exists; the CV and LinkedIn keys live in the hero. */}
         <a className="key" data-spec href={profile.github} target="_blank" rel="noreferrer">

@@ -1,3 +1,4 @@
+import Season from '../components/Season';
 import { lazy, Suspense, useCallback, useId, useRef, useState } from 'react';
 import { FaLinkedinIn } from 'react-icons/fa';
 import { profile, rolesPanel } from '../content/profile';
@@ -27,9 +28,15 @@ export default function HeroOverlay({ showTitle, showUi, fast, ended, canReplay,
 
   return (
     <div className={`hero-ui ${showTitle ? 'is-title' : ''} ${showUi ? 'is-on' : ''} ${fast ? 'is-fast' : ''} ${open ? 'is-open' : ''}`}>
+      {!showTitle && (
+        <div className="drift-credit" aria-hidden="true">
+          <b>{profile.first}<span>.</span></b> {profile.role} / Belfast
+        </div>
+      )}
       <div className="hero-copy">
         {/* Three groups, one left edge: who (name, alias), what (focus, signature), then what to do. P1 is not here: it marks the portrait (see Portrait). */}
         <div className="hero-group hero-who">
+            <Season number={0} />
           {/* The name. The heading is real text in the page and is the visible fallback; with the 3D title running it is only transparent, never removed, so it is announced once. */}
           <div className="hero-id">
             <h1 id="hero-title" className="hero-name" data-title={titleMode}>
@@ -44,7 +51,7 @@ export default function HeroOverlay({ showTitle, showUi, fast, ended, canReplay,
             {title3d && (
               <SceneGuard onFail={onTitleFail}>
                 <Suspense fallback={null}>
-                  <TitleStage key={run} onReady={onTitleReady} />
+                  <TitleStage run={run} onReady={onTitleReady} />
                 </Suspense>
               </SceneGuard>
             )}
@@ -61,7 +68,7 @@ export default function HeroOverlay({ showTitle, showUi, fast, ended, canReplay,
         <div className="hero-actions">
           <div className="hero-row">
             <a className="btn btn-primary btn-ig hero-go" href="#garage">
-              Enter the Garage
+              See my projects
               <Arrow />
             </a>
             {/* Shows only when the destination exists in src/content/profile.js, so there is never a dead or placeholder link. */}

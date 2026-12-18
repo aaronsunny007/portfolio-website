@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Nav from './components/Nav';
 import Loader from './components/Loader';
 import HeroOverlay from './sections/HeroOverlay';
@@ -13,13 +15,14 @@ import SceneGuard from './components/SceneGuard';
 import { clock, T } from './three/timeline';
 import { hasWebGL } from './three/webgl';
 import { scroller } from './scroller';
-import { MAX_WAIT_MS } from './components/ignition';
+import { crossing } from './content/profile';
+import { DIAL_LEAD_MS, MAX_WAIT_MS } from './components/ignition';
 import { installPointerFx } from './components/pointerFx';
 
-const Stage = lazy(() => import('./three/Stage'));
+import Opening from './three/Opening';
 const loadNight = () => import('./three/NightCircuit');
 const NightCircuit = lazy(loadNight);
-const ORDER = ['driftStart', 'reveal', 'title', 'ui', 'end'];
+const ORDER = ['ignition', 'reveal', 'title', 'ui', 'end'];
 
 export default function App({ reduceMotion }) {
   const [beat, setBeat] = useState(clock.t >= T.end ? 'end' : null);
@@ -30,20 +33,20 @@ export default function App({ reduceMotion }) {
   const [run, setRun] = useState(0); // a replay mounts a fresh ignition gauge
   const [titleReady, setTitleReady] = useState(false); // the 3D name has its geometry and is drawing
   const [titleFailed, setTitleFailed] = useState(false); // it could not start (or never became ready): the heading's own styled text is shown instead
-  const [ready, setReady] = useState(false); // the stage has its car and its clock is running (stays true across a replay)
+  const [ready, setReady] = useState(false); // playback has started on this run
   const hero = useRef();
+  const [project, setProject] = useState(crossing.project);
   const timers = useRef([]);
   const reached = (b) => beat && ORDER.indexOf(beat) >= ORDER.indexOf(b);
-  // The road scene is built while the opening is still playing, so it is ready to take over the moment the opening resolves. It mounts as
-  // soon as the stage's clock starts (under the ignition gauge, before the car is in frame): compiling its shaders is a hitch of about a
-  // second, and it must not land in the middle of the drift. It draws every frame once the opening has ended (or the visitor has scrolled
-  // on), and the hero opens onto it. Scrolling on early must never reveal an empty page.
+  // Fetch the road code in parallel, then let the drift finish before starting a second renderer.
+  // Keep the warmed road on replay. An early scroll brings it up immediately.
   const webgl = hasWebGL() && !sceneFailed;
-  const showNight = webgl && (ready || reached('reveal') || !heroActive);
-  const nightLive = reached('end') || !heroActive;
+  const [roadBuilt, setRoadBuilt] = useState(clock.t >= T.end);
+  const nightLive = !!reached('end') || !heroActive;
+  const showNight = webgl && (roadBuilt || nightLive);
   useEffect(() => {
-    if ((ready || beat) && webgl && !reduceMotion) loadNight();
-  }, [ready, beat, webgl, reduceMotion]);
+    if (ready && webgl && !reduceMotion) loadNight().catch(() => {});
+  }, [ready, webgl, reduceMotion]);
 
   useEffect(installPointerFx, []);
 
@@ -56,15 +59,22 @@ export default function App({ reduceMotion }) {
     const id = setTimeout(() => setTitleFailed(true), 1500);
     return () => clearTimeout(id);
   }, [title3d, titleReady, titleBeat]);
-  const titleMode = !title3d ? 'html' : titleReady ? '3d' : 'pending';
+  const titleMode = !title3d || (skipped && !titleReady) ? 'html' : titleReady ? '3d' : 'pending';
 
   // Smooth scroll (off for reduced motion)
   useEffect(() => {
     if (reduceMotion) return;
-    const lenis = new Lenis({ autoRaf: true, lerp: 0.12 });
+    // One clock feeds the bridge, chapter and camera triggers. Nested notes
+    // consume input only while they can still scroll in the chosen direction.
+    const lenis = new Lenis({ autoRaf: false, lerp: .12, allowNestedScroll: true });
+    const advance = seconds => lenis.raf(seconds*1000);
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(advance, false, true);
     scroller.lenis = lenis;
     return () => {
       scroller.lenis = null;
+      gsap.ticker.remove(advance);
+      lenis.off('scroll', ScrollTrigger.update);
       lenis.destroy();
     };
   }, [reduceMotion]);
@@ -83,7 +93,10 @@ export default function App({ reduceMotion }) {
     setBeat(b);
     clearTimeout(timers.current[0]);
     if (b === null) setCovered(false);
-    else if (b === 'end') timers.current[0] = setTimeout(() => setCovered(true), skippedRef.current ? 600 : 0);
+    else if (b === 'end') {
+      setRoadBuilt(true);
+      timers.current[0] = setTimeout(() => setCovered(true), skippedRef.current ? 500 : 0);
+    }
   }, []);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -100,8 +113,8 @@ export default function App({ reduceMotion }) {
   const [stageFailed, setStageFailed] = useState(false);
   useEffect(() => {
     if (reduceMotion || ready) return;
-    // no WebGL at all: there is no opening to wait for, so land on the settled page now (the plain title and every action are already there)
-    const id = setTimeout(skip, hasWebGL() ? MAX_WAIT_MS : 0);
+    // The film can play on devices without a 3D context, too.
+    const id = setTimeout(skip, DIAL_LEAD_MS + MAX_WAIT_MS);
     return () => clearTimeout(id);
   }, [ready, reduceMotion, skip]);
   // Replay and Skip are one button in one place, so a double click on Replay would replay and then skip at once: a Skip within the first
@@ -115,6 +128,7 @@ export default function App({ reduceMotion }) {
     replayedAt.current = performance.now();
     skippedRef.current = false;
     setSkipped(false);
+    setReady(false);
     setBeat(null);
     setCovered(false);
     setRun((n) => n + 1);
@@ -136,9 +150,9 @@ export default function App({ reduceMotion }) {
       )}
       <Shutters reduceMotion={reduceMotion} />
       <main id="main">
-        <section className={`hero ${covered && nightLive && webgl ? 'is-open' : ''}`} id="ignition" ref={hero} aria-labelledby="hero-title">
+        <section className={`hero ${covered && nightLive ? 'is-open' : ''}`} id="ignition" ref={hero} aria-labelledby="hero-title">
           {/* Reduced motion: no drift, no dial, no 3D. The settled hero is on screen immediately. */}
-          {!reduceMotion && hasWebGL() && (
+          {!reduceMotion && (
             <SceneGuard
               onFail={() => {
                 setStageFailed(true);
@@ -146,17 +160,17 @@ export default function App({ reduceMotion }) {
               }}
             >
               <Suspense fallback={null}>
-                <Stage active={heroActive && !covered} onBeat={onBeat} onReady={() => setReady(true)} />
+                <Opening key={run} active={heroActive && !covered} onBeat={onBeat} onUnavailable={skip} onReady={() => setReady(true)} />
               </Suspense>
             </SceneGuard>
           )}
           <Portrait revealed={reached('reveal')} fast={skipped} parallax={!reduceMotion} settled={reached('end') && !reduceMotion} paused={!heroActive} ended={reached('end')} marked={reached('ui')} />
-          {!reduceMotion && <Loader key={run} release={skipped} />}
-          <HeroOverlay showTitle={reached('title')} showUi={reached('ui')} fast={skipped} ended={reached('end')} canReplay={!reduceMotion && hasWebGL() && !stageFailed} onSkip={userSkip} onReplay={replay} title3d={title3d} titleMode={titleMode} onTitleReady={() => setTitleReady(true)} onTitleFail={() => setTitleFailed(true)} run={run} />
+          {!reduceMotion && <Loader key={run} release={skipped || !!reached('ignition')} />}
+          <HeroOverlay showTitle={reached('title')} showUi={reached('ui')} fast={skipped} ended={reached('end')} canReplay={!reduceMotion && !stageFailed} onSkip={userSkip} onReplay={replay} title3d={title3d} titleMode={titleMode} onTitleReady={() => setTitleReady(true)} onTitleFail={() => setTitleFailed(true)} run={run} />
         </section>
         <PitCrew />
         <Track reduceMotion={reduceMotion} flat={!webgl} />
-        <Garage />
+        <Garage selected={project} onSelect={setProject} />
         <Finish />
       </main>
     </>

@@ -88,7 +88,7 @@ export function view(kit, st) {
 
 // ---- search ----
 export const MAX_RESULTS = 12;
-export function search(kit, q) {
+export function search(kit, q, limit = MAX_RESULTS) {
   const qn = norm(q);
   if (!qn) return { items: [], total: 0 };
   const rows = [];
@@ -108,5 +108,5 @@ export function search(kit, q) {
     if (rank < 9) rows.push({ tool: t, rank, context });
   }
   rows.sort((a, b) => a.rank - b.rank || b.tool.featured - a.tool.featured || a.tool.name.localeCompare(b.tool.name));
-  return { items: rows.slice(0, MAX_RESULTS), total: rows.length };
+  return { items: rows.slice(0, limit), total: rows.length };
 }

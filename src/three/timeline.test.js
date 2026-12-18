@@ -25,7 +25,7 @@ test('the beats are in order and the photo is fully uncovered before the opening
   assert.ok(T.reveal + T.revealLen <= T.end);
 });
 
-test('the name waits for the drift, arrives from deeper and yawed, and rests exactly at its place', () => {
+test('the name arrives in the wake, comes from deeper and yawed, and rests exactly at its place', () => {
   const before = titleMotion(T.title - 0.5);
   assert.equal(before.p, 0);
   assert.equal(before.opacity, 0);
@@ -49,4 +49,13 @@ test('the name only moves towards the viewer until the final settle, and its lig
     assert.ok(m.sweep >= 0 && m.sweep <= 1 && m.edge >= 0.44 && m.edge <= 1.36);
     assert.ok(Math.abs(m.yaw) <= 0.62 + 1e-9);
   }
+});
+
+test('the gauge releases on the approach and the pass clears before the portrait settles', () => {
+  assert.ok(T.ignition > T.driftStart);
+  assert.ok(T.ignition + 0.30 < T.driftStart + T.driftLen / 3);
+  assert.ok(T.reveal > T.ignition && T.reveal < T.driftStart + T.driftLen * .25);
+  assert.ok(T.title < T.driftStart + T.driftLen);
+  assert.ok(T.reveal + T.revealLen > T.driftStart + T.driftLen * .9);
+  assert.ok(T.driftStart + T.driftLen < T.ui);
 });

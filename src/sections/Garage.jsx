@@ -1,6 +1,7 @@
+import { crossing } from '../content/profile';
 import { useId, useState } from 'react';
 import { projects } from '../content/projects';
-import SectionHeader from '../components/SectionHeader';
+import Season from '../components/Season';
 import useReveal from '../components/useReveal';
 import Arrow from '../components/Arrow';
 import { FlagshipArt, Vignette } from './ProjectArt';
@@ -70,26 +71,26 @@ function Display({ p, id }) {
   );
 }
 
-export default function Garage() {
+export default function Garage({ selected: sel, onSelect: setSel }) {
   const ref = useReveal();
   const listId = useId();
   const bayId = useId();
   const [all, setAll] = useState(false);
   const featured = projects.filter((p) => p.cls === 'PRO');
   const rest = projects.filter((p) => p.cls !== 'PRO');
-  const [sel, setSel] = useState(featured[0].slug);
   const at = Math.max(0, featured.findIndex((p) => p.slug === sel));
   const active = featured[at];
 
   return (
     <section className="section section-garage" id="garage" aria-labelledby="garage-title" ref={ref}>
-      <SectionHeader
-        id="garage-title"
-        sector="S3 / The Garage"
-        title="Inspect the work."
-        intro={`${featured.length} featured builds. ${rest.length} more in the garage. Open a project for the decisions, the checks and the code.`}
-      />
-      <div className="bay-layout reveal">
+      <header className="sechead ledger-turn">
+        <Season number={3} />
+        <h2 id="garage-title">Want to see how<br />I built <em>Ledger?</em></h2>
+        <a href="#featured-build" onClick={() => setSel(crossing.project)} className="ledger-invite">
+          {crossing.title} <Arrow kind="down" />
+        </a>
+      </header>
+      <div id="featured-build" className="bay-layout reveal">
         <ul className="bay-rail" aria-label="Choose a featured build">
           {featured.map((p, i) => (
             <li key={p.slug}>

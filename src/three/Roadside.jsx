@@ -75,12 +75,15 @@ export default function Roadside({ glow, low, still, len, half }) {
     });
   }, [data]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     const t = still ? 0 : clock.elapsedTime;
     data.cars.forEach((c, i) => {
       const z = -((c.base + t * SPEED) % len);
       dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
+      // Distant silhouettes should never overtake the camera or cross
+      // the player's lane at touchdown, even while the page is paused.
+      const distant = THREE.MathUtils.smoothstep(camera.position.z-z, 32, 58);
+      dummy.scale.setScalar(distant);
       dummy.position.set(c.x, 0.62, z);
       dummy.updateMatrix();
       bodies.current.setMatrixAt(i, dummy.matrix);

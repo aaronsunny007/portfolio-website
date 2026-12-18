@@ -8,11 +8,11 @@ const REAR = [
   [-0.805, 0.12, -1.34],
   [0.805, 0.12, -1.34],
 ];
-const SMOKE_RATE = 85; // particles per second per rear tyre at full slide
-const SLIP_MIN = 0.25;
+const SMOKE_RATE = 196; // particles per second per rear tyre at full slide
+const SLIP_MIN = 0.14;
 
 /* ---------------- Tyre smoke: one Points draw call, CPU-updated pool ---------------- */
-const MAX_SMOKE = 800;
+const MAX_SMOKE = 1100;
 
 const smokeVert = /* glsl */ `
   attribute float aSize; attribute float aAlpha; attribute float aTint;
@@ -26,11 +26,26 @@ const smokeVert = /* glsl */ `
   }`;
 const smokeFrag = /* glsl */ `
   varying float vAlpha; varying float vTint;
+  float rand(vec2 p) {
+    vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
+    q+=dot(q,q.yzx+33.33);
+    return fract((q.x+q.y)*q.z);
+  }
+  float cloud(vec2 p) {
+    vec2 i=floor(p),f=fract(p);
+    f=f*f*(3.-2.*f);
+    return mix(mix(rand(i),rand(i+vec2(1.,0.)),f.x),
+       mix(rand(i+vec2(0.,1.)),rand(i+vec2(1.,1.)),f.x),f.y);
+  }
   void main() {
-    float d = length(gl_PointCoord - 0.5);
-    float a = smoothstep(0.5, 0.0, d);
-    a *= a * vAlpha;
-    vec3 grey = vec3(0.56, 0.62, 0.7); // cool, as if lit by the street
+    vec2 uv=gl_PointCoord-.5;
+    if (dot(uv,uv)>.25 || vAlpha<=0.) discard;
+    vec2 p=uv*5.+vTint*97.;
+    float v=.58*cloud(p)+.28*cloud(2.1*p)+.14*cloud(4.32*p);
+    float d=length(uv)+.21*(.52-v);
+    float a=1.-smoothstep(.01,.48,d);
+    a*=vAlpha*(.3+v*1.37);
+    vec3 grey = vec3(0.32, 0.38, 0.47); // cool, as if lit by the street
     vec3 red = vec3(1.0, 0.16, 0.08);   // the rear light on the plume
     vec3 cyan = vec3(0.16, 0.8, 0.95);  // the street's neon, caught in the older smoke
     gl_FragColor = vec4(mix(grey, vTint > 0.0 ? red : cyan, abs(vTint)), a);
@@ -69,30 +84,35 @@ export function TyreSmoke() {
   const lastT = useRef(clock.t);
   const owed = useRef(0); // fractional particles carried between frames
   const w = useMemo(() => new THREE.Vector3(), []);
+  const rng = useRef(41);
+  function random() {
+    rng.current = (rng.current * 16807) % 2147483647;
+    return rng.current/2147483647;
+  }
 
   function spawn(x, y, z, big) {
     const p = pool[cursor.current];
     cursor.current = (cursor.current + 1) % MAX_SMOKE;
-    p.x = x + (Math.random() - 0.5) * 0.2;
+    p.x = x + (random() - 0.5) * 0.2;
     p.y = y;
-    p.z = z + (Math.random() - 0.5) * 0.2;
+    p.z = z + (random() - 0.5) * 0.2;
     // low and slow: born at the tyre contact point and left where the car was (so it lies along the drift path), with a light drift to the
-    // right, the way the car went, then it spreads and thins instead of rising as a column
-    p.vx = (Math.random() - 0.3) * 0.7;
-    p.vy = 0.15 + Math.random() * 0.55;
-    p.vz = (Math.random() - 0.5) * 0.7;
+    // left behind the car, then it spreads and thins instead of rising as a column
+    p.vx = (random() - .81) * 1.87;
+    p.vy = .35 + random() * 2.42;
+    p.vz = (random() - 0.5) * 0.7;
     p.life = 0;
-    p.max = big ? 2.4 + Math.random() * 1.6 : 3.2;
-    p.s0 = big ? 0.25 + Math.random() * 0.3 : 0.8;
-    const r = Math.random();
-    p.red = r < 0.04 ? 0.5 : r < 0.12 ? -0.4 : 0; // a few red and cyan puffs: restrained, the smoke stays grey
-    p.a = big ? 0.045 + Math.random() * 0.045 : 0.04;
+    p.max = big ? 2.4 + random() * 1.6 : 3.2;
+    p.s0 = big ? 0.25 + random() * 0.3 : 0.8;
+    const r = random();
+    p.red = (r-.53)*.43; // a few red and cyan puffs: restrained, the smoke stays grey
+    p.a = big ? .17 + random() * .093 : 0.03;
   }
 
   useFrame((_, dt) => {
     // dev capture mode: smoke only moves on frames where the opening clock moved
-    if (FIXED) {
-      dt = clock.t !== lastT.current ? 1 / 30 : 0;
+    if (FIXED || clock.hold) {
+      dt = Math.max(0,Math.min(.05,clock.t-lastT.current));
       lastT.current = clock.t;
     } else dt = Math.min(dt, 0.05);
     if (seen.current !== clock.resetId) {
@@ -103,7 +123,7 @@ export function TyreSmoke() {
     const slipping = Math.abs(carState.slip) > SLIP_MIN && carState.speed > 1.5;
     if (slipping) {
       // restrained: a steady plume that thickens with slide angle, emitted by time rather than by frame
-      owed.current += dt * SMOKE_RATE * smooth(SLIP_MIN, 0.85, Math.abs(carState.slip));
+      owed.current += dt * SMOKE_RATE * smooth(1.8, 5.5, carState.slipSpeed);
       for (; owed.current >= 1; owed.current -= 1) {
         for (const [lx, ly, lz] of REAR) {
           carLocalToWorld(carState, lx, ly, lz, w);
@@ -120,7 +140,7 @@ export function TyreSmoke() {
       p.life += dt;
       const k = Math.min(1, p.life / p.max);
       p.x += p.vx * dt;
-      p.y += p.vy * dt;
+      p.y += p.vy * dt * (1 + .34*Math.sin(4*p.x + p.life*2));
       p.z += p.vz * dt;
       const drag = Math.pow(0.985, dt * 60); // per second, not per frame
       p.vx *= drag;
@@ -128,9 +148,9 @@ export function TyreSmoke() {
       pos[i * 3] = p.x;
       pos[i * 3 + 1] = p.y;
       pos[i * 3 + 2] = p.z;
-      sz[i] = p.s0 + 2.6 * Math.sqrt(k);
-      al[i] = k >= 1 ? 0 : p.a * (1 - k) * Math.min(1, p.life * 6);
-      rd[i] = p.red;
+      sz[i] = p.s0 + 4.95 * Math.sqrt(k);
+      al[i] = k >= 1 ? 0 : p.a * (1 - k) * Math.min(1, p.life * 24);
+      rd[i] = p.red + (1-smooth(.055,.36,p.life))*.22;
     }
     geo.attributes.position.needsUpdate = true;
     geo.attributes.aSize.needsUpdate = true;

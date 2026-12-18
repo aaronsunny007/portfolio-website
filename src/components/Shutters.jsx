@@ -5,7 +5,8 @@ import { view } from '../three/journey';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const SECTIONS = ['pit-crew', 'track', 'garage', 'finish'];
+// Keep the start of the climb unobstructed as the visitor leaves Skills.
+const SECTIONS = ['pit-crew', 'finish'];
 const wiper = { v: 0 }; // its own object: a tween on the shared view would also stop the car's movement
 
 /**

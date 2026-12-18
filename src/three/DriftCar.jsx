@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import Pilot from './Pilot';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { ARC, FLY, ROAD_W, route, view, airAt, squashAt, stretchAt, flightAt, landSquash, carAt, newFrame, routeToWorld, LEN } from './journey';
-import { liftWheels, TYRE_R } from './wheels';
+import { wheelPivots, TYRE_R } from './wheels';
 import { contactTexture } from './textures';
 
 // The hero's car, on the career route: dark body, neon-green blades, the same wheels that steer and spin.
-const URL = (typeof window !== 'undefined' && window.__CAR_URL) || `${import.meta.env.BASE_URL}models/car.glb`;
+const URL = (typeof window !== 'undefined' && window.__CAR_URL) || `${import.meta.env.BASE_URL}models/sunny-m6.glb`;
 const SCALE = 0.68; // the model is in metres; the road is 2.8 wide
 const GREEN = '#5dff3c'; // the underglow light
 const BLADE = '#1f8a18'; // the trim itself: a darker green, so it reads as paint and plastic rather than a glowing outline
@@ -104,14 +105,18 @@ export default function DriftCar({ low, still }) {
       if (!o.isMesh) return;
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       mats.forEach((mat, i) => {
-        if (mat.name !== 'Paint_Color') return;
-        const paint = new THREE.MeshPhysicalMaterial({ name: 'Paint_Color', color: '#06070a', metalness: 0.4, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.05 });
+        if (mat.name === 'Crystal') {
+          o.material = new THREE.MeshStandardMaterial({ color:'#10232c', side:THREE.DoubleSide, metalness:.5, roughness:.23, transparent:true, opacity:.79, depthWrite:false });
+          paints.push(o.material);
+        }
+        if (mat.name !== 'Obsidian') return;
+        const paint = new THREE.MeshPhysicalMaterial({ name: 'Obsidian', color: '#13161d', side: THREE.DoubleSide, metalness: 0.28, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.05 });
         paints.push(paint);
         if (Array.isArray(o.material)) o.material[i] = paint;
         else o.material = paint;
       });
     });
-    const wheels = liftWheels(m);
+    const wheels = wheelPivots(m);
     const box = new THREE.Box3().setFromObject(m);
     return { m, wheels, box, paints };
   }, [scene]);
@@ -119,7 +124,7 @@ export default function DriftCar({ low, still }) {
 
   const blades = useMemo(() => {
     const { box } = car;
-    const w = box.max.x;
+    const w = .93;
     const skirt = blade(1.8, 0.13);
     const flick = blade(1.0, 0.08);
     const edge = new THREE.BoxGeometry(1.5, 0.022, 0.1);
@@ -193,10 +198,11 @@ export default function DriftCar({ low, still }) {
       w: new THREE.Vector3(),
       a2: new THREE.Vector3(),
       r: new THREE.Vector3(),
-      lastU: view.t,
-      lastS: view.t * LEN + view.xo,
+      lastU: view.driveU,
+      lastS: view.driveU * LEN + view.xo,
       slip: 0,
       spin: 0,
+      rearSpin: 0,
     }),
     []
   );
@@ -215,7 +221,7 @@ export default function DriftCar({ low, still }) {
     smoke.mat.uniforms.uScale.value = size.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     if (!on) return;
     const dt = Math.min(dtRaw, 0.05);
-    const u = view.t;
+    const u = view.driveU;
     const xo = view.xo;
     const sNow = u * LEN + xo;
 
@@ -278,11 +284,12 @@ export default function DriftCar({ low, still }) {
     const dS = sNow - S.lastS;
     S.spin += dS / (TYRE_R * SCALE);
     const driftK = sstep(0.1, 0.4, Math.abs(S.slip));
+    S.rearSpin += dS / (TYRE_R * SCALE) * (1 + 0.35 * driftK);
     const steer = clamp(-S.slip * 0.65 - k * 1.2 * (1 - driftK), -0.55, 0.55);
     for (const w of car.wheels) {
       w.pivot.position.y = TYRE_R + c;
       w.pivot.rotation.y = w.front ? steer : 0;
-      w.pivot.rotation.x = w.front ? S.spin : S.spin * (1 + 0.35 * driftK);
+      w.pivot.rotation.x = w.front ? S.spin : S.rearSpin;
     }
 
     // smoke: a thin plume off the rear tyres while it slides, and one short burst when it lands
@@ -345,6 +352,7 @@ export default function DriftCar({ low, still }) {
       <group ref={root} visible={false} scale={SCALE}>
         <group ref={body}>
           <primitive object={car.m} />
+          <Pilot />
           {/* neon-green blades: a skirt and a fender flick down each side, a splitter and a tail strip */}
           {[1, -1].map((s) => (
             <group key={s}>
@@ -367,7 +375,7 @@ export default function DriftCar({ low, still }) {
             <pointLight key={x} position={[x * (w + 0.25), 0.07, 0]} color={GREEN} intensity={2.2} distance={1.7} decay={2} />
           ))}
           <hemisphereLight args={['#8fdcd8', '#b0287f', 0.45]} />
-          <directionalLight position={[-3, 6, -4]} intensity={0.8} color="#dff1ff" />
+          <directionalLight position={[-3, 6, -4]} intensity={1.6} color="#dff1ff" />
           <pointLight position={[-3.2, 1.4, -1.2]} color="#1aa7ad" intensity={14} distance={9} decay={1.6} />
           <pointLight position={[3.2, 1.4, -1.2]} color="#b0287f" intensity={14} distance={9} decay={1.6} />
         </group>

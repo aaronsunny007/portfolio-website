@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { milestones } from '../content/profile';
+import { milestones } from '../content/profile.js';
+import { travel } from './launch.js';
 
 // The career route, in its own space: x is the direction of travel, z is sideways (right on screen), y is up.
 // The night scene turns it to run away from the camera, the same way the road runs.
@@ -24,6 +25,7 @@ const sstep = (a, b, x) => {
  */
 function createTrack(points, { bankK = 0, maxBank = 0.3, calm = null } = {}) {
   const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
+  curve.arcLengthDivisions = 1400;
   const len = curve.getLength();
   const S = 480;
   const h = new Float32Array(S + 1);
@@ -134,7 +136,7 @@ export const newFrame = () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(),
 // swings away from the panel beside it and the panels beside it alternate: the road runs between them.
 const PTS = [
   [-22, -0.4, 2.8], [-14, 0.4, 3.8], [8, 1.4, 0.2], [30, 2.6, -4], [52, 3.6, -0.2], [74, 4, 4], [96, 2.8, 0.2], [118, 1.4, -4], [140, 2.4, -0.2], [162, 3.4, 3.8],
-  [178, 3.8, 1.2], [192, 4.3, 0.5], [204, 4.6, 0.5], [216, 3.5, 0.5], [228, 3.4, 0.5], [244, 3.2, -1.5], [262, 2.8, -3.4], [276, 2.4, -1.4], [290, 1.5, -0.3], [304, 0.1, 0], [318, -1.3, 0], [332, -2.4, 0], [344, -3, 0],
+  [178, 3.8, 1.2], [192, 4.3, 0.5], [204, 4.6, 0.5], [216, 3.5, 0.5], [228, 3.4, 0.5], [244, 3.2, -1.5], [262, 2.8, -3.4], [275, 1.45, -1.95], [289, -1.22, -0.29], [300, -2.45, 0], [305, -2.45, 0],
 ]; // about 40 route units between checkpoints; the jump runs along a straight, so the car leaves and lands in line with the road
 const CP_AT = [1, 3, 5, 7, 9, 16]; // the points that are checkpoints: the outer edge of each bend, alternating right and left
 const LIP_AT = 12; // the launch lip
@@ -164,6 +166,15 @@ const uAtX = (x) => {
 const CPU = CP_AT.map((k) => uAtX(PTS[k][0]));
 /** Where checkpoint i sits along the route, 0..1 by distance. */
 export const cpU = (i) => CPU[i];
+export const FIRST_X = route.curve.getPointAt(cpU(0)).x;
+
+// As the camera catches the car on the last few metres of the ramp, bring
+// its wheels up to road speed before the first checkpoint. The derivative
+// is one at the seam, so the first pixel of the next leg never stalls.
+export function approachAt(metresLeft) {
+  const span = cpU(0)*LEN - 1.65;
+  return cpU(0) - span * Math.tanh(Math.max(0, metresLeft)/span) / LEN;
+}
 /** How far through the cards the car is (in cards), from its place on the route. */
 export const deckAt = (u) => {
   let i = 0;
@@ -191,26 +202,22 @@ export const stretchAt = (u) => {
   return x > 0 && x < 1 ? Math.sin(Math.PI * x) * 0.5 : 0;
 };
 
-/**
- * Where the car is on the route between checkpoint i and i+1, for x in 0..1 of the way (scroll). The last leg holds the jump back:
- * the approach, the air and the landing each get their own share of the scroll, with the air taking the longest for its length.
- */
-const JUMP_X = [0, 0.3, 0.68, 1];
-export const legAt = (i, x) => {
-  const a = CPU[i];
-  const b = CPU[i + 1];
-  if (i !== N - 2) return a + (b - a) * x;
-  const k = [a, ARC.a - 0.012, ARC.b + 0.012, b];
-  const j = x < JUMP_X[1] ? 0 : x < JUMP_X[2] ? 1 : 2;
-  return k[j] + ((k[j + 1] - k[j]) * (x - JUMP_X[j])) / (JUMP_X[j + 1] - JUMP_X[j]);
+// Even the tightest corner moves on the first pixel. Give the longer
+// jump its own scroll distance and match the speed on both sides of a stop.
+export const CHAPTER_HEIGHT = 62;
+export const EXIT = 1.42;
+export const stops = CPU.map((_,i)=>i===N-1 ? i+.50 : i);
+export const SPAN = stops[N-1]+EXIT;
+const CORNER_SPEED = 36;
+export const legAt = (i,x) => {
+  const length = (CPU[i+1]-CPU[i])*LEN;
+  const slope = CORNER_SPEED*(stops[i+1]-stops[i]);
+  return CPU[i]+travel(x,length,slope,slope)/LEN;
 };
 
-// The way out. After the last milestone the route runs on, straight and gently downhill, to a lip over the night road. The car leaves the lip,
-// glides down level onto the road (FLY units), and drives on (ROLL). Distances beyond the end of the curve are measured in `xo`.
-export const EXIT = 1.8; // scroll after the last milestone, in cards
 export const LIP_X = PTS[PTS.length - 1][0];
-export const FLY = 30;
-export const ROLL = 24;
+export const FLY = 26;
+export const ROLL = 20;
 const LIP_DROP = RY + PTS[PTS.length - 1][1]; // how far the lip is above the night road
 /** The lowering over the flight: level at the lip and level on touchdown. */
 const drop = (xo) => {
@@ -234,49 +241,55 @@ export const carAt = (s, out) => {
   return out;
 };
 /** Scroll through the exit (0..1) to the car's place: [t along the route, xo beyond it]. */
-export const exitAt = (ex) => {
-  const a = sstep(0, 0.25, ex);
-  const t = CPU[N - 1] + (1 - CPU[N - 1]) * a;
-  const xo = ex < 0.25 ? 0 : ex < 0.7 ? (FLY * (ex - 0.25)) / 0.45 : FLY + (ROLL * (ex - 0.7)) / 0.3;
-  return [t, xo];
+export const exitAt = ex => {
+  const remaining = LEN*(1-CPU[N-1]);
+  const distance = travel(ex,remaining+FLY+ROLL,CORNER_SPEED*EXIT,12*EXIT);
+  return [Math.min(1,CPU[N-1]+distance/LEN), Math.max(0,distance-remaining)];
 };
+
+export function journeyAt(progress) {
+  const u=clamp(progress,0,1)*SPAN;
+  const ex=clamp((u-stops[N-1])/EXIT,0,1);
+  let i=0;
+  while(i<N-2 && u>stops[i+1]) i++;
+  const phase=clamp((u-stops[i])/(stops[i+1]-stops[i]),0,1);
+  const [t,xo]=ex>0 ? exitAt(ex) : [legAt(i,phase),0];
+  const chapter = chapterAt(t);
+  return { t, xo, ex, chapter, selected: Math.round(chapter) };
+}
 
 /** Restrained accent per kind of milestone. Red is kept for the active checkpoint. */
 export const ACCENT = { Education: '#1aa7ad', Internship: '#3a8fd0', Project: '#b0287f' };
 
-/** Which side of the road each panel waits on: right, left, right… so the road runs between them. The ahead card is last. */
-export const sideOf = (i) => (i % 2 ? -1 : 1);
-/** How high each panel floats above the road, so they hang at different heights. */
-export const HEIGHT = [2.6, 3.8, 2.3, 3.6, 2.5, 3.4, 3.1];
+// Progress is measured along the curve, including changes in speed through bends.
+// Read the last pass by the takeoff line and hold it through the jump to stop 06.
+export function chapterAt(t) {
+  const last = N - 2;
+  if (t <= cpU(last)) return Math.max(0, deckAt(t));
+  return last + clamp((t - cpU(last)) / (GAP.u0 - cpU(last)), 0, 1);
+}
 
-/**
- * The journey's cards alternate: 01 on the right, 02 on the left, and so on. +1 is a card on the left (the scene slides right to leave it
- * room), -1 a card on the right. Chapter 06 is on the left, and so is the plan ahead.
- */
-export const cardSide = (i) => (i % 2 ? 1 : -1);
-// The card's column and the page gutter beside it, in px; src/index.css (.chapter-dock) uses the same numbers.
-export const cardW = (vw) => Math.min(760, Math.max(520, vw * 0.46));
-export const gutter = (vw) => Math.min(64, Math.max(24, vw * 0.04));
-// How far along a leg (0..1 of the scroll between two checkpoints) things happen, so the order is always: the car drives into the bend
-// (the jump leg: airborne, landing), then the scene slides to make room on the other side, then the new card arrives. Never all at once.
-const SHIFT = [0.5, 0.8]; // the scene's slide across
-const SHIFT_JUMP = [0.62, 0.84]; // after the landing (the landing is done by about 0.57)
-const SWITCH = 0.85; // the card changes
-const SWITCH_JUMP = 0.88;
-export const switchAt = (leg) => (leg === N - 2 ? SWITCH_JUMP : SWITCH);
-/** The scene's side factor at f of the way along `leg`: from cardSide(leg) to cardSide(leg + 1). */
-export const sideAt = (leg, f) => {
-  const [a, b] = leg === N - 2 ? SHIFT_JUMP : SHIFT;
-  return cardSide(leg) + (cardSide(leg + 1) - cardSide(leg)) * sstep(a, b, f);
-};
+export const sideOf = i => i % 2 ? 1 : -1;
+
+// Interpolate the lens shift between reading positions. Leave the centre open in transit.
+export function lensShift(chapter) {
+  const from = Math.floor(chapter);
+  return -sideOf(from) * (1 - 2 * sstep(.16, .84, chapter - from));
+}
 
 /**
  * State shared by the page (DOM, ScrollTrigger) and the night scene. Plain mutable fields, read inside the frame loop.
  * The car, the camera and the cards are driven by scroll position only: nothing here advances on a timer.
  */
 export const view = {
+  deckLight: 0,
+  metersOnRamp: 0,
+  grid: 0, // scroll progress over the entry to the six chapters
+  startZ: 0,
+  approach: null, // derived directly from the scroll position
   w: 0, // 0 = windshield on the road, 1 = following the car on the route. Written by a ScrollTrigger.
   ws: 0, // w after smoothing; what the scene actually uses
+  driveU: cpU(0), // includes the climb into checkpoint one
   t: cpU(0), // the car's place on the route
   xo: 0, // distance beyond the end of the route: off the lip and down onto the road
   ex: 0, // 0..1 through the way out after the last milestone (scroll)
@@ -284,23 +297,20 @@ export const view = {
   cock: 0, // 0..1 the cockpit (dashboard, pillars, mirror, wipers) coming in as the hero leaves
   dashH: 0, // px, the height the dashboard takes at the foot of the screen
   dash: null, // redraws the instrument cluster (set by the dashboard)
+  chapter: 0, // continuous position shared with the camera
   sel: 0, // the active checkpoint
-  sx: -1, // which side the card is on, smoothed with the scroll (see cardSide): the scene slides to the other side
   v: 0, // the car's speed along the route, signed, smoothed (route units per second)
   speed: 0, // 0..1, how fast the scene is moving, for the instrument cluster
   wipe: 0, // 0..1 while the wipers make one pass (set by the section shutters)
   zr: -120, // world z of the route's origin, set from where the career section sits on the page
   pe: 0.6, // page progress (0..1) at the end of the career section: where the page's travel picks up after the car has landed
   tall: false, // portrait screens: the active card docks to the bottom and the car rides high in the frame
-  panels: [], // DOM cards, in checkpoint order, then the ahead card
-  heights: [], // px, each card's own height (cards are as tall as their content)
   layer: null, // the fixed layer the cards live in
-  link: null, // the thin line from the active card to the car
   wrap: null, // the .night wrapper
   invalidate: null, // redraw one frame (used when frames are on demand)
 };
 
-if (import.meta.env.DEV) window.__view = view; // dev hook, like __cam
+if (import.meta.env?.DEV) window.__view = view; // dev hook, like __cam
 
 /** A point on the route, in world space (the route group is turned a quarter turn and lifted to RY). */
 export const routeToWorld = (p, out) => out.set(p.z, RY + p.y, view.zr - p.x);

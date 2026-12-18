@@ -49,18 +49,35 @@ export function contactTexture() {
 
 /** The floating route's surface: asphalt, worn edge lines, a dashed centre line and a chevron that points the way. v runs along the direction of travel. */
 export function routeTexture() {
-  const [c, g] = canvas(128, 300);
-  g.fillStyle = '#161b22';
-  g.fillRect(0, 0, 128, 300);
-  const rand = rng(3);
-  for (let i = 0; i < 700; i++) {
-    g.fillStyle = `rgba(255,255,255,${0.02 + rand() * 0.04})`;
-    g.fillRect(rand() * 128, rand() * 300, 1.5, 1.5);
+  const [c, g] = canvas(384, 900);
+  const rand = rng(31);
+  const tone = g.createLinearGradient(0,0,384,0);
+  for(const [x,col] of [[0,'#141922'],[.18,'#283342'],[.31,'#141b25'],[.5,'#222c37'],[.7,'#141921'],[.82,'#252e39'],[1,'#12161c']]) tone.addColorStop(x,col);
+  g.fillStyle=tone;
+  g.fillRect(0,0,384,900);
+  for(let i=0;i<48000;i++){
+    g.fillStyle=rand()>.46?'#ffffff0e':'#00000040';
+    g.fillRect(rand()*384,rand()*900,rand()*1.7,1+rand()*4);
   }
-  g.fillStyle = 'rgba(235,238,242,0.42)'; // lane edges, just inside the kerbs, and a dashed centre line
-  g.fillRect(14, 0, 3, 300);
-  g.fillRect(111, 0, 3, 300);
-  for (let y = 10; y < 300; y += 100) g.fillRect(62.5, y, 3, 50);
+  for (const x of [65,313]) {
+    g.fillStyle='#d5d9dba6';
+    g.fillRect(x,0,4,900);
+    g.fillStyle='#121823';
+    g.fillRect(x+4,0,2,900);
+  }
+  for (let j=0;j<12;j++){
+    const y=j*75;
+    for(const x of [44,329]){
+      g.fillStyle=j%2?'#798b97':'#313841';
+      g.fillRect(x,y,11,72);
+    }
+  }
+  g.fillStyle='#bed6dd77';
+  for(let i=0;i<3;i++)g.fillRect(190,75+300*i,4,73);
+  g.fillStyle='#030b1299';
+  for(const y of [0,462])g.fillRect(0,y,384,5);
+  g.fillStyle='#64849970';
+  for(const y of [6,468])g.fillRect(0,y,384,2);
   const t = toTexture(c);
   t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 4;
@@ -199,7 +216,7 @@ export function groundTexture() {
   }
   const t = toTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(5, 5);
+  t.repeat.set(16, 16);
   t.anisotropy = 8;
   return t;
 }

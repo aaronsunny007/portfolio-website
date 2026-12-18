@@ -87,7 +87,7 @@ a { color: inherit; }
 .rail a[aria-current="true"]::before { display: none; }
 .rail a:focus-visible { outline-offset: 1px; }
 /* the active surface sits in a cut-out of the console: a dark keyline around it, a lit top edge, a darker lower edge */
-.chapter-mark { position: absolute; z-index: 0; left: 0; top: 3px; bottom: 3px; width: var(--w); border-radius: 3px; background: linear-gradient(180deg, #ff3b30, var(--drift-red) 55%, #b30500); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.6), 0 2px 5px rgba(0, 0, 0, 0.5); opacity: var(--on); transform: translateX(var(--x)); transition: transform 280ms var(--ease-travel), width 280ms var(--ease-travel), opacity var(--dur-fast) linear; pointer-events: none; }
+.rail-mark { position: absolute; z-index: 0; left: 0; top: 3px; bottom: 3px; width: var(--w); border-radius: 3px; background: linear-gradient(180deg, #ff3b30, var(--drift-red) 55%, #b30500); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.6), 0 2px 5px rgba(0, 0, 0, 0.5); opacity: var(--on); transform: translateX(var(--x)); transition: transform 280ms var(--ease-travel), width 280ms var(--ease-travel), opacity var(--dur-fast) linear; pointer-events: none; }
 .nav-right { display: flex; align-items: center; gap: var(--space-4); }
 .nav-sector { font: 500 var(--text-meta) var(--font-mono); letter-spacing: var(--track-meta); color: var(--chalk-400); }
 @media (max-width: 720px) { .nav-sector, .nav-right { display: none; } .nav { gap: var(--space-3); } .rail a { padding: 0 var(--space-3); } }
@@ -111,13 +111,15 @@ a { color: inherit; }
   --fx: 0.7; --fy: 0.12; /* where the cropped photo sits in its box (object-position); the P1 annotation reads the same pair. fy is low so a short, wide window crops the road, not his hair */
   /* the photo covers the whole hero (object-fit: cover below): no gutter, no seam. The copy is placed over it separately. */
   position: absolute; z-index: 2; inset: 0; pointer-events: none; opacity: 0;
-  -webkit-mask-image: linear-gradient(100deg, #000 0 40%, transparent 52%); mask-image: linear-gradient(100deg, #000 0 40%, transparent 52%);
-  -webkit-mask-size: 300% 100%; mask-size: 300% 100%;
-  -webkit-mask-position: calc((1 - var(--rv)) * 100%) 0; mask-position: calc((1 - var(--rv)) * 100%) 0; /* 100% is fully covered; the soft edge slides across as --rv rises */
+  --plume: linear-gradient(90deg, #000 42%, transparent 57%);
+  -webkit-mask-image: var(--plume); mask-image: var(--plume);
+  mask-size: 320% 100%;
+  mask-repeat: no-repeat;
+  mask-position: calc((160% - min(1.56, var(--wake, -.25)) * 100%) / 2.2) 0;
 }
 .hero-portrait.is-revealed { opacity: 1; transition: opacity 200ms linear; }
-.hero-portrait.is-ended { --rv: 1; }
-.hero-portrait.is-fast { transition: opacity 200ms linear, --rv 0.45s linear; }
+.hero-portrait.is-ended { --rv: 1; --wake: 1.56; mask-image:none; }
+.hero-portrait.is-fast { transition: opacity 200ms linear; }
 .portrait-move { position: absolute; inset: 0; transform-origin: 70% 40%; transform: translate3d(calc(var(--px, 0) * -12px), calc(var(--py, 0) * -7px), 0) scale(1.03); transition: transform 900ms var(--ease-brake); }
 .hero-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: calc(var(--fx) * 100%) calc(var(--fy) * 100%); opacity: 0; filter: contrast(1.03); } /* the photo is shown as shot: no blur, no dimming */
 .hero-portrait.is-loaded img { opacity: 1; transition: opacity 500ms linear; }
@@ -157,12 +159,16 @@ a { color: inherit; }
 .amb-glow { position: absolute; left: 17%; top: 45.3%; width: 11%; height: 9%; transform: translate(-50%, -50%); mix-blend-mode: screen; opacity: 0; background: radial-gradient(closest-side, rgba(225, 6, 0, 0.5), transparent); animation: amb-glow 5s ease-in-out infinite; }
 @keyframes amb-glow { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 
-/* a band of smoke rides the soft edge of the reveal; it travels the same -0.62W..1.38W as the mask edge, so it stays glued to the wipe */
+/* A band of lit mist follows the delay in the wide part of the tyre plume. */
 .hero-mist {
-  position: absolute; z-index: 3; left: -92%; top: 28%; width: 60%; height: 62%; pointer-events: none; opacity: 0; mix-blend-mode: screen; filter: blur(26px);
-  background: radial-gradient(closest-side, rgba(176, 196, 210, 0.46), rgba(176, 196, 210, 0.16) 55%, transparent);
+  position:absolute; z-index:3; pointer-events:none; left:-34%; top:33%; width:40%; height:38%;
+  mix-blend-mode:screen; opacity:0;
+  background:radial-gradient(closest-side,rgba(205,222,235,.22),rgba(169,193,217,.11) 46%,transparent);
 }
-.hero-mist.is-revealed { transform: translateX(calc(var(--rv) * 333%)); opacity: calc(min(1, var(--rv) * 3.33) * min(1, (1 - var(--rv)) * 6.67)); }
+.hero-mist.is-revealed:not(.is-fast) {
+  transform:translate3d(calc(var(--wake, -.25) * 250%),0,0);
+  opacity:clamp(0,calc((1.18 - var(--wake, -.25))*6),1);
+}
 
 /* the words over the photo are in styles/hero.css */
 
@@ -175,7 +181,7 @@ a { color: inherit; }
       linear-gradient(to bottom, rgb(var(--asphalt)) 0, rgba(var(--asphalt), 0) 10%),
       linear-gradient(to top, rgb(var(--asphalt)) 0, rgba(var(--asphalt), 0.8) 12%, rgba(var(--asphalt), 0) 40%);
   }
-  .hero-mist { top: 14%; height: 50%; }
+  .hero-mist { top: 33%; height: 36%; }
   /* the crop shows only the middle of the photo: keep just the right-hand smoke and the road shimmer, gentler, remapped to the crop */
   .portrait-ambient { --k: 0.6; }
   .amb-smoke-l, .amb-glow { display: none; }
@@ -186,23 +192,26 @@ a { color: inherit; }
 
 
 .loader {
-  position: absolute; inset: 0; z-index: 8; display: grid; place-content: center; justify-items: center; gap: var(--space-3);
-  background: var(--asphalt-950); transition: opacity 600ms linear;
+  position: absolute; inset: 0; z-index: 8; display: grid; place-content: center; justify-items: center;
+  background: radial-gradient(ellipse at 50% 55%, #101b23 0%, #07090d 52%);
+  transition: opacity 300ms linear;
 }
 .loader.is-done { opacity: 0; pointer-events: none; }
-.loader canvas { display: block; max-width: 78vw; height: auto !important; aspect-ratio: 1; }
-.loader-line { display: flex; align-items: baseline; gap: var(--space-4); margin-top: -28px; }
-.loader-label { font: 600 var(--text-meta) var(--font-mono); letter-spacing: var(--track-meta); text-transform: uppercase; color: var(--chalk-400); }
-.loader-read { font: 700 20px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--chalk-100); }
-.loader-bar { display: block; width: 160px; height: 2px; background: var(--asphalt-700); }
-.loader-bar b { display: block; height: 100%; background: var(--drift-red); transform-origin: 0 50%; transition: transform 200ms var(--ease-brake); }
+.ignition-face { position: relative; width: min(200px, 26svh, 46vw); }
+.ignition-face canvas { display: block; width: 100%; }
+.ignition-face i { position: absolute; left: 50%; top: calc(50% - 2px); width: 42%; height: 4px; transform-origin: 0 50%; background: #ff483c; box-shadow: 0 0 10px #ff342477; }
+.ignition-face::after { content: ""; position: absolute; inset: 45%; border-radius: 50%; background: #141a21; border: 2px solid #687686; }
+.ignition-signature { display: grid; text-align: center; gap: 6px; text-transform: uppercase; font: 800 clamp(30px, 5svh, 50px)/1 var(--font-display); }
+.ignition-signature span { font: 600 12px/1.4 var(--font-mono); color: #bee6ec; letter-spacing: .13em; }
+.ignition-light { width: 148px; height: 2px; background: #2a3039; margin-block-start: 16px; overflow: hidden; }
+.ignition-light::after { content: ""; display: block; height: 100%; width: 44%; background: #ff382b; animation: ignite 950ms ease-in-out infinite alternate; }
+@keyframes ignite { to { transform: translateX(130%); } }
 
-/* ---------- sections ---------- */
 .section { position: relative; padding: clamp(48px, 9svh, 80px) clamp(16px, 5vw, 64px); max-width: 1320px; margin: 0 auto; }
 @media (max-width: 720px) { .section { padding-block: var(--space-12); } }
 /* the heading block carries its own local scrim, so the road stays visible and the words stay readable */
 .sechead { position: relative; display: grid; gap: var(--space-2); margin-bottom: var(--space-8); }
-.sechead::before { content: ""; position: absolute; inset: -24px -32px -16px -32px; z-index: -1; pointer-events: none; background: radial-gradient(120% 140% at 0% 40%, rgba(7, 9, 13, 0.72), rgba(7, 9, 13, 0.4) 55%, transparent 80%); }
+.sechead::before { content: ""; position: absolute; inset: -24px max(-5vw,-32px) -16px; z-index: -1; pointer-events: none; background: radial-gradient(120% 140% at 0% 40%, rgba(7, 9, 13, 0.72), rgba(7, 9, 13, 0.4) 55%, transparent 80%); }
 .sechead h2 { margin: 0; font: 800 clamp(40px, 5.4vw, 76px)/0.92 var(--font-display); text-transform: uppercase; }
 .sechead h2 em { font-style: normal; color: var(--drift-red); }
 .sechead p { margin: 0; max-width: 56ch; font-size: var(--text-lead); line-height: 28px; color: var(--chalk-100); }
@@ -217,93 +226,79 @@ a { color: inherit; }
 .sechead, .reveal { opacity: 0; transform: translateY(16px); }
 .is-in .sechead, .is-in .reveal { opacity: 1; transform: none; transition: transform 600ms var(--ease-brake), opacity 400ms linear; }
 
-/* pit crew: a night-time pit stop. A pass, a statement and three project references, each at its own height (no enclosing panel).
-   The light is a soft pool behind them, not a box. Wide: about 1 : 2 : 1. Tighter: references under the statement. Phone: pass, statement, references. */
-.pit-bay { position: relative; display: grid; grid-template-columns: minmax(230px, 1fr) minmax(0, 2fr) minmax(210px, 1fr); gap: var(--space-8) clamp(32px, 4vw, 64px); align-items: start; padding-block: var(--space-4) var(--space-8); }
-.pit-bay::before { content: ""; position: absolute; z-index: -1; inset: -72px -5vw -32px; pointer-events: none; background: radial-gradient(46% 62% at 16% 22%, rgba(255, 226, 178, 0.1), transparent 72%), radial-gradient(90% 100% at 50% 50%, rgba(7, 9, 13, 0.6), rgba(7, 9, 13, 0.3) 62%, transparent 86%); }
-.pass { position: relative; width: min(100%, 300px); transform: rotate(-1.4deg); transform-origin: 50% 0; transition: transform 320ms var(--ease-brake); filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.55)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
-.pass:hover, .pass:focus-within, .pass:active { transform: none; }
-.pass-sheet { position: relative; padding: 0 10px; background: #e8e2d2; color: #0b0d11; clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(0, 0, 0, 0.14); }
-.pass-slot { display: block; width: 52px; height: 7px; margin: 10px auto; border-radius: 4px; background: #0b0d11; opacity: 0.85; }
-.pass-photo { position: relative; aspect-ratio: 4 / 4.6; overflow: hidden; background: #1a1a1a; }
-.pass-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 50%); transform: scale(var(--zoom, 1)); transform-origin: var(--pos, 50% 50%); }
-.pass-text { display: grid; gap: 2px; padding: 14px 4px 14px; }
-.pass-name { font: 900 clamp(32px, 3vw, 40px)/0.95 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
-.pass-role { font: 800 16px/1.3 var(--font-body); }
-.pass-base { font: 600 13px/1.4 var(--font-body); color: #3c3a35; }
-.pass-reg { display: block; margin: 0 -10px; padding: 8px 14px; background: var(--drift-red); color: #fff; font: 700 13px/16px var(--font-mono); letter-spacing: 0.28em; }
-.pit-statement { display: grid; gap: var(--space-4); max-width: 62ch; padding-top: var(--space-2); }
-.pit-lead { margin: 0 0 var(--space-1); font: 900 clamp(32px, 3.2vw, 46px)/1 var(--font-display); text-transform: uppercase; text-wrap: balance; }
-.pit-lead::before { content: ""; display: block; width: 48px; height: 3px; margin-bottom: var(--space-3); background: var(--drift-red); } /* a short red rule above the line, not a side border */
-.pit-statement p { margin: 0; font-size: var(--text-body); line-height: 26px; color: var(--chalk-100); }
-.pit-statement .pit-off { font-size: var(--text-sm); line-height: 22px; color: var(--chalk-400); }
-.pit-refs { display: grid; align-content: start; margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line-strong); }
-.pit-refs li { display: grid; gap: 4px; padding: var(--space-4) 0; border-top: 1px solid var(--line-strong); }
-.pit-ref-name { display: inline-flex; align-items: center; gap: var(--space-2); width: fit-content; min-height: 32px; font: 800 20px/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--chalk-100); text-decoration: underline; text-decoration-color: var(--drift-red); text-decoration-thickness: 2px; text-underline-offset: 6px; }
-.pit-ref-name:hover { text-decoration-color: var(--chalk-100); }
-.pit-ref-name:focus-visible { outline: 2px solid var(--livery-sky); outline-offset: 4px; }
-.pit-ref-q { font: 700 var(--text-body)/1.35 var(--font-body); color: var(--chalk-100); }
-.pit-ref-line { font-size: var(--text-sm); line-height: 20px; color: var(--chalk-400); }
-@media (max-width: 1099px) { .pit-bay { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); } .pass { grid-row: 1 / span 2; } .pit-refs { grid-column: 2; } }
-@media (max-width: 720px) { .pit-bay { grid-template-columns: minmax(0, 1fr); } .pass { grid-row: auto; width: min(100%, 280px); } .pit-refs { grid-column: auto; } .pit-ref-name { min-height: 44px; } }
-@media (prefers-reduced-motion: reduce) { .pass { transition: none; } }
+/* A complete driver pass and profile share the space above the dashboard. */
+.section.pit { padding-block:0; }
+.pit-bay {
+  display:grid; grid-template-columns:minmax(0,1fr) 300px; align-items:center;
+  min-height:calc(100svh - var(--nav-h) - 8px); gap:clamp(36px,6vw,94px);
+  padding:16px 6px calc(var(--dash-h) + 16px) 0;
+}
+.pit-story { position:relative; display:grid; gap:clamp(24px,4svh,46px); }
+.pit-story::before {content:""; position:absolute; z-index:-1; inset:-24% -14% -18% -20%; background:radial-gradient(ellipse at 41% 52%,#06090ef2 16%,#06090eb0 50%,transparent 76%); pointer-events:none;}
+.pit .sechead { margin:0; }
+.pit-statement { display:grid; gap:clamp(12px,2vh,20px); max-width:63ch; }
+.pit-lead { margin:0; font:900 clamp(32px,3.2vw,46px)/1.05 var(--font-display); text-transform:uppercase; }
+.pit-lead em { color:#8de4ee; font-style:normal; display:block; }
+.pit-statement p { margin:0; font-size:clamp(16px,1.32vw,20px); line-height:1.55; color:var(--chalk-100); text-wrap:pretty; }
+.pit-statement .pit-off { color:#bfc5cf; font-size:clamp(15px,1.17vw,17px); }
+.pit-proof,.pit-refs,.pit-ref-name,.pit-tools {display:flex;align-items:center;}
+.pit-proof {border-top:1px solid #94a8bd5c; padding-top:14px; gap:16px; flex-wrap:wrap; justify-content:space-between;}
+.pit-refs { list-style:none; margin:0; padding:0; gap:clamp(16px,2.2vw,38px); }
+.pit-ref-name { gap:6px; width:fit-content; min-height:36px; font:800 20px/1 var(--font-display); letter-spacing:.04em; text-transform:uppercase; color:var(--chalk-100); text-decoration:underline; text-decoration-color:#f13124; text-decoration-thickness:2px; text-underline-offset:6px; }
+.pit-ref-name:hover, .pit-tools:hover {color:#8de4ee;}
+.pit-tools {font:700 13px/1.25 var(--font-mono); letter-spacing:.04em; text-transform:uppercase; text-decoration:none; gap:8px; min-height:36px;}
+.pit-tools .arrow {color:#ff5245;}
+.pass { width:300px; justify-self:center; transform:rotate(1.25deg); transition:transform 300ms var(--ease-brake); filter:drop-shadow(0 18px 22px #000a); }
+.pass:hover {transform:none;}
+.pass-sheet {position:relative; padding:0 10px; display:flow-root; background:#e8e2d2; color:#0b0d11; clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%);}
+.pass-slot {display:block; width:52px; height:6px; margin:7px auto; border-radius:4px; background:#151a1e;}
+.pass-photo {position:relative; aspect-ratio:4/4.6; overflow:hidden; background:#1a1a1a;}
+.pass-photo img {position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:var(--pos); transform:scale(var(--zoom)); transform-origin:var(--pos);}
+.pass-text {display:grid;gap:2px;padding:12px 4px;}
+.pass-name {font:900 clamp(32px,3vw,40px)/.95 var(--font-display); text-transform:uppercase;letter-spacing:.01em;}
+.pass-role {font:800 16px/1.3 var(--font-body);}
+.pass-base {font:600 13px/1.4 var(--font-body);color:#3c3a35;}
+.pass-reg {position:absolute; bottom:16px;right:0; padding:7px 11px 7px 15px;background:#ce0d09;clip-path:polygon(8px 0,100% 0,100% 100%,0 100%); color:white; font:700 13px/16px var(--font-mono);letter-spacing:.13em;}
+@media(min-width:721px) and (max-width:980px){
+  .pit-bay {gap:24px;grid-template-columns:minmax(0,1fr) 280px;}
+  .pass {width:280px;}
+  .pit-story {gap:22px;}
+  .pit-proof {gap:8px;}
+}
+@media(max-height:655px) and (min-width:721px) {
+  .pit-story {gap:17px;}
+  .pit-statement {gap:8px;}
+  .pit-proof {padding-top:7px;}
+  .pass-text {position:absolute;inset:auto 10px 0;color:#fff;padding:55px 10px 13px;background:linear-gradient(transparent,#05090efa 65%);}
+  .pass-base {color:#e9e9e9;}
+  .pass-sheet {padding-bottom:10px;}
+}
+@media(max-width:720px) {
+  .pit-bay {grid-template-columns:1fr; gap:20px; padding:20px 0 calc(var(--dash-h) + 18px);}
+  .pit-story {display:contents;}
+  .pit-story::before {display:none;}
+  .pit .sechead {grid-row:1;}
+  .pass {grid-row:2;width:min(100%,280px);}
+  .pit-statement {gap:10px;}
+  .pit-proof {gap:8px;padding-top:8px;}
+  .pit-refs {gap:14px;}
+  .pit-ref-name {font-size:18px;}
+}
+@media(prefers-reduced-motion:reduce){.pass{transition:none;}}
 
 /* toolkit hint; the console itself lives in styles/projects.css */
 .bench-hint { margin: 0 0 var(--space-4); font-size: var(--text-sm); color: var(--chalk-400); }
 .evidence { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 28px; color: var(--chalk-100); text-decoration-color: var(--line-strong); }
 .evidence .arrow { color: var(--chalk-400); }
 
-/* career: the route is drawn in the night scene and the camera slides it into the right of the frame (src/three/NightCircuit.jsx). The left is
-   one compact card with its chapter controls, between the nav and the cockpit. The plan ahead takes the same place after chapter six. */
-.career { position: relative; height: calc(100svh + var(--n, 5) * 58svh); } /* the scroll distance that drives the car from corner to corner */
+.career { position: relative; height: calc(100svh + var(--n, 5) * var(--leg)); } /* the scroll distance that drives the car from corner to corner */
 .career-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100lvh; opacity: 0; pointer-events: none; }
+.career-layer[data-on="1"] {opacity:1;}
 .career-layer[data-on="0"] { visibility: hidden; } /* nothing inside can take focus while the chapters are not on screen */
 .chapters { list-style: none; margin: 0; padding: 0; }
 
-.career-layer { --rail-h: 48px; }
-/* the card alternates sides (01 right, 02 left, ...): its width and gutter are mirrored in src/three/journey.js (cardW, gutter), which slides the scene to the other side */
-.chapter-dock {
-  position: absolute; top: calc(var(--nav-h) + 16px); bottom: calc(var(--dash-h) + 16px + var(--rail-h)); width: clamp(520px, 46vw, 760px);
-  display: flex; flex-direction: column; justify-content: center; pointer-events: none;
-}
-.chapter-dock[data-side="left"] { left: clamp(24px, 4vw, 64px); }
-.chapter-dock[data-side="right"] { right: clamp(24px, 4vw, 64px); }
-.chapter-slot { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; flex: 0 1 auto; }
-.chapter-slot > * { grid-area: 1 / 1; min-height: 0; }
-.chapter { position: relative; display: flex; pointer-events: auto; filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.5)); }
-.chapter::before { content: ""; position: absolute; inset: 0; transform: translate(9px, 9px); background: var(--asphalt-800); border: 1px solid var(--line); clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%); } /* the deck behind the card: decoration only */
-/* the reading order is always photograph, then story, whichever side the card is on: nothing is mirrored */
-.chapter-card {
-  flex: 1; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); overflow: hidden; position: relative;
-  background: linear-gradient(172deg, rgba(20, 25, 33, 0.98), rgba(9, 12, 17, 0.98) 75%);
-  border: 1px solid var(--line);
-  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
-}
-.chapter-photo { position: relative; margin: 0; min-height: min(400px, 52svh); background: var(--asphalt-800); overflow: hidden; }
-.chapter-photo::after { content: ""; position: absolute; left: 0; top: 0; width: 48px; height: 3px; background: var(--drift-red); } /* the one Drift detail on the photograph */
-.chapter-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 50%); }
-.chapter-photo figcaption { position: absolute; right: var(--space-3); bottom: var(--space-2); font: 600 var(--text-meta)/16px var(--font-mono); letter-spacing: var(--track-meta); color: var(--chalk-100); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8), 0 0 12px rgba(0, 0, 0, 0.6); }
-.chapter-copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-4) var(--space-6) var(--space-4); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--asphalt-500) transparent; }
-.chapter-copy[data-more="true"] { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); } /* more below: the copy scrolls, and the fade says so */
-.chapter-meta { display: flex; align-items: center; gap: var(--space-3); margin: 0; font: 600 var(--text-meta)/16px var(--font-mono); letter-spacing: var(--track-meta); text-transform: uppercase; color: var(--chalk-400); }
-.chapter-n { color: var(--chalk-100); }
-.chapter-n::after { content: ""; display: inline-block; width: 24px; height: 2px; margin-left: var(--space-3); vertical-align: middle; background: var(--drift-red); } /* the short red accent */
-.chapter-title { margin: 0; font: 700 clamp(22px, 2.1vw, 28px)/1.08 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; color: var(--chalk-100); text-wrap: balance; }
-.chapter-text { margin: 0; font-size: var(--text-sm); line-height: 1.55; color: var(--chalk-400); }
-.chapter-status { margin: 0; font: 600 var(--text-meta)/16px var(--font-mono); letter-spacing: var(--track-meta); text-transform: uppercase; color: var(--chalk-400); padding-left: var(--space-3); border-left: 2px solid var(--asphalt-500); }
-.chapter-links { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); }
-.chapter-links .evidence { font-weight: 700; min-height: var(--ctl-h-sm); }
-.chapter-more-btn { min-height: var(--ctl-h-sm); padding: 0; background: transparent; border: 0; cursor: pointer; font: 600 var(--text-meta)/16px var(--font-mono); letter-spacing: var(--track-meta); text-transform: uppercase; color: var(--chalk-400); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 5px; transition: color var(--dur-fast) var(--ease-brake), text-decoration-color var(--dur-fast) var(--ease-brake); }
-.chapter-more-btn:hover { color: var(--chalk-100); text-decoration-color: var(--drift-red); }
-.chapter-more-btn:focus-visible, .chapter-links a:focus-visible, .chapter-rail button:focus-visible, .panel .evidence:focus-visible { outline: 2px solid var(--livery-sky); outline-offset: 3px; }
-.chapter-notes { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 260ms var(--ease-brake); margin-top: calc(-1 * var(--space-3)); }
-.chapter-notes[data-open="true"] { grid-template-rows: 1fr; margin-top: 0; }
-.chapter-notes > div { min-height: 0; overflow: hidden; }
-.chapter-notes h4 { margin: 0 0 var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--line); font: 600 var(--text-meta)/16px var(--font-mono); letter-spacing: var(--track-meta); text-transform: uppercase; color: var(--chalk-400); }
-.chapter-notes p { margin: 0; font-size: var(--text-sm); line-height: 1.55; color: var(--chalk-100); }
-
-/* chapter controls under the card: six numbers, the chosen one named beside them, a short red line under it */
-.chapter-rail { position: absolute; left: 50%; bottom: calc(var(--dash-h) + 12px); transform: translateX(-50%); display: flex; align-items: center; max-width: calc(100% - 24px); overflow-x: auto; scrollbar-width: none; padding-bottom: 6px; pointer-events: none; } /* centred under the scene, so it stays put while the card changes sides */
+/* Navigation for the six bends, labelled at wider widths. */
+.chapter-rail { width: max-content; position: absolute; left: 50%; bottom: calc(var(--dash-h) + 12px); transform: translateX(-50%); display: flex; align-items: center; max-width: calc(100% - 24px); overflow-x: auto; scrollbar-width: none; padding-bottom: 6px; pointer-events: none; }
 .chapter-rail::-webkit-scrollbar { display: none; }
 .career-layer[data-on="1"] .chapter-rail { pointer-events: auto; }
 .chapter-rail button { flex: none; min-width: 44px; min-height: var(--ctl-h); padding: 0 var(--space-2); cursor: pointer; background: transparent; border: 0; font: 600 var(--text-meta)/16px var(--font-mono); letter-spacing: var(--track-meta); color: var(--chalk-400); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); transition: color var(--dur-fast) var(--ease-brake); }
@@ -311,35 +306,20 @@ a { color: inherit; }
 .chapter-now { flex: none; margin-left: var(--space-4); font: 600 var(--text-meta)/16px var(--font-mono); letter-spacing: var(--track-meta); text-transform: uppercase; color: var(--chalk-100); white-space: nowrap; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); }
 .chapter-mark { position: absolute; left: 0; top: 0; height: 3px; width: 0; background: var(--drift-red); pointer-events: none; transition: transform 380ms var(--ease-out-strong), width 380ms var(--ease-out-strong); }
 
-/* the future: a different plate altogether, in the card's place. Hatched edge, no accent, never counted as a chapter. */
-.panel { --cut-in: calc(var(--cut) - 0.4px); position: relative; align-self: center; opacity: 0; visibility: hidden; pointer-events: none; filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.5)); }
-.career-layer[data-on="1"] .panel { pointer-events: auto; }
-.panel-shell { position: absolute; inset: 0; clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); background: repeating-linear-gradient(45deg, rgba(237, 239, 242, 0.45) 0 5px, transparent 5px 11px); }
-.panel-face { position: relative; display: flex; flex-direction: column; align-items: flex-start; margin: 1px; overflow: hidden; padding: var(--space-6); gap: var(--space-2); background: #090c11; clip-path: polygon(0 0, calc(100% - var(--cut-in)) 0, 100% var(--cut-in), 100% 100%, var(--cut-in) 100%, 0 calc(100% - var(--cut-in))); }
-.panel-meta { font: 600 var(--text-meta)/16px var(--font-mono); letter-spacing: var(--track-meta); text-transform: uppercase; color: var(--chalk-400); }
-.panel-title { font: 800 22px/1.2 var(--font-body); color: var(--chalk-100); }
-.panel-text { margin: 0 0 var(--space-2); font-size: var(--text-sm); line-height: 1.55; color: var(--chalk-400); }
-
-/* below this the card and the scene no longer fit side by side (mirrors view.tall): the scene keeps the top, the card docks under it */
-@media (max-width: 899px), (max-aspect-ratio: 23/20) {
-  .chapter-dock { left: 0 !important; right: 0 !important; width: min(460px, calc(100% - 24px)); margin-inline: auto; top: 34svh; justify-content: flex-end; }
-  .chapter-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .chapter-photo { min-height: 0; height: clamp(96px, 13svh, 130px); }
-  .chapter-photo img { object-position: var(--pos-m, 50% 50%); }
-  .chapter-copy { padding: var(--space-4) var(--space-5); }
+.chapter-rail button span { display: none; }
+@media (min-width: 990px) {
+  .chapter-rail { background: linear-gradient(90deg,transparent, #040911df 9% 91%,transparent); }
+  .chapter-rail button { padding-inline: clamp(8px,1.1vw,22px); text-transform: uppercase; letter-spacing: .04em; }
+  .chapter-rail button span { display: inline; margin-left: 8px; }
+  .chapter-rail button[aria-current="step"] span { color: #83eff8; }
+  .chapter-now { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .chapter-mark, .chapter-notes { transition: none; } }
-
-/* no WebGL: every chapter as a plain list, nothing hidden */
-.career.is-flat { height: auto; }
-.career.is-flat .career-layer { position: static; height: auto; opacity: 1; pointer-events: auto; display: grid; gap: var(--space-8); visibility: visible; }
-.career.is-flat .chapters { display: grid; gap: var(--space-8); }
-.career.is-flat .chapter-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; max-width: 440px; }
-.career.is-flat .chapter-photo { height: 220px; min-height: 0; }
-.career.is-flat .chapter-copy { overflow: visible; }
-.career.is-flat .chapter-notes { grid-template-rows: 1fr; margin-top: 0; }
-.career.is-flat .panel { opacity: 1; visibility: visible; max-width: 440px; pointer-events: auto; filter: none; }
-
+/* The real garage header travels up through the final stretch. No fixed sign. */
+#track { padding-bottom:0; }
+.career:not(.is-flat) { margin-bottom:calc(-1 * var(--exit-span)); }
+#garage .sechead { margin-bottom:clamp(16px,3svh,28px); }
+#garage .sechead p { max-width:70ch; }
+#garage .sechead h2 { min-height: .92em; }
 
 /* arrows */
 .arrow { flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -404,8 +384,8 @@ main { position: relative; z-index: 1; }
 }
 
 /* the dashboard: the foot of the windshield view, in front of the page. Copy scrolls up behind it; cards and controls stop above it. */
-:root { --dash-h: clamp(128px, 20svh, 210px); }
-@media (max-height: 520px) { :root { --dash-h: 104px; } } /* short landscape: a smaller cluster, still in front, so the page keeps its reading room */
+:root { --dash-h: clamp(74px, 10.5svh, 112px); }
+@media (max-height: 520px) { :root { --dash-h: 60px; } } /* short landscape: a smaller cluster, still in front, so the page keeps its reading room */
 .dash { position: fixed; left: 0; right: 0; bottom: 0; height: var(--dash-h); z-index: 40; pointer-events: none; transform: translateY(101%); }
 .dash-body { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* the cluster sits in a binnacle housing that rises out of the dash: same graphite, a lit top edge, and it runs down into the dash silhouette */
@@ -419,10 +399,120 @@ main { position: relative; z-index: 1; }
 /* shared viewport rules: the nav (--nav-h) is fixed on top, the cockpit (--dash-h) in front below. Anchors clear the nav, the page's last content
    (the footer pads by --dash-h) scrolls fully above the cockpit, and long sections scroll normally; nothing is scaled to fit. */
 html { scroll-padding-top: calc(var(--nav-h) + 8px); scroll-padding-bottom: calc(var(--dash-h) + 16px); }
-.section { scroll-margin-top: calc(var(--nav-h) + 8px); }
+.section { scroll-margin-top: 0; }
 
 /* section shutters: two bands from the top and bottom edges, closed and reopened in under a second */
 .shutters { position: fixed; inset: 0; z-index: 45; pointer-events: none; }
 .shutter { position: absolute; left: 0; right: 0; height: 26vh; transform: scaleY(0); background: rgba(7, 9, 13, 0.94); }
 .shutter-top { top: 0; transform-origin: 50% 0; border-bottom: 1px solid rgba(237, 239, 242, 0.16); }
 .shutter-bottom { bottom: 0; transform-origin: 50% 100%; border-top: 1px solid rgba(237, 239, 242, 0.16); }
+
+
+/* One short continuous rise before the first bend. */
+#track { padding-top:0; }
+/* The pinned road has its own nav clearance and settles at top top. */
+.grid-start:not(.is-direct) + #career { scroll-margin-top:calc(0px - var(--nav-h) - 8px); }
+.grid-start {
+  position:relative;
+  height:clamp(164px,28svh,295px);
+  display:flex;
+  align-items:flex-start;
+  padding-top:clamp(15px,3vh,40px);
+}
+.grid-start.is-direct { height:auto; padding-block:10px 32px; }
+.climb-intro { position:relative; display:block; text-decoration:none; max-width:min(47%,560px); }
+.climb-intro::before {
+  content:""; position:absolute; inset:-32px max(-5vw,-36px) -38px max(-5vw,-38px); z-index:-1;
+  background:radial-gradient(ellipse at 30% 50%,#070b11f2 0%,#070b11b0 43%,transparent 72%);
+}
+.climb-intro h2{display:block; font:900 clamp(35px,min(5.2vw,7.4svh),68px)/1 var(--font-display); margin:12px 0; text-transform:uppercase; text-wrap:balance; color:#f5f6fa; }
+.climb-intro p { color:#e4e8f0; margin:0; display:flex; align-items:center; gap:10px; font:500 clamp(14px,1.2vw,17px)/1.5 var(--font-body); text-shadow:0 1px 5px #000; }
+.climb-intro .arrow {flex:none; color:#fe5444; transition:transform .2s;}
+.climb-intro:hover .arrow{transform:translateY(4px);}
+@media(max-width:720px) {
+  .climb-intro{max-width:100%;}
+  .climb-intro h2{display:block;font-size:clamp(33px,8.8vw,48px);}
+  .climb-intro p{max-width:36ch;font-size:14px;}
+  .grid-start{height:clamp(194px,29svh,260px);}
+}
+@media(max-height:560px) {
+  .grid-start{height:152px;padding-top:5px;}
+  .climb-intro{max-width:min(95%,580px);}
+  .climb-intro h2{display:block;font-size:34px;}
+}
+
+.grid-start:not(.is-direct) .climb-intro {
+  visibility:var(--climb-visible, visible);
+  transform:translate3d(0,var(--climb-y,0),0);
+  opacity:var(--intro-opacity,1);
+  transition:none;
+}
+.climb-answer {
+  display:block; margin-top:16px; color:#8de4ee;
+  font:800 clamp(25px,2.5vw,42px)/1.05 var(--font-display); text-transform:uppercase;
+  transform:translate3d(0,calc(12px * (1 - var(--answer,0))),0);
+  opacity:var(--answer,0);
+}
+.grid-start.is-direct .climb-answer {display:none;}
+.grid-start:not(.is-direct) .climb-intro {max-width:min(48%,555px);}
+@media(max-width:720px){
+  .grid-start:not(.is-direct) .climb-intro {max-width:min(100%,420px);}
+}
+
+@media(max-width:720px) {
+  .pit-bay {gap:15px; padding-top:10px; position:relative;}
+  .pit .sechead {gap:5px;}
+  .pass-sheet {padding-bottom:10px;}
+  .pass-text {position:absolute;inset:auto 10px 0;color:#fff;padding:42px 9px 13px;background:linear-gradient(transparent,#05090eea 74%);}
+  .pass-base {color:#e5e5e6;}
+  .pass-role {font-size:15px;}
+  .pass-reg {right:0;bottom:15px;}
+  .pit-lead {font-size:clamp(28px,7.6vw,35px);}
+  .pit-statement p {line-height:1.43;}
+  .pit-proof {gap:6px;}
+  .pit-story .pit-tools {width:fit-content;min-height:28px;}
+}
+@media(max-width:460px) {
+  .pit-refs {width:100%;justify-content:space-between;}
+  .pit .pit-tools {position:absolute;top:10px;right:0;min-height:16px;font-size:11px;}
+}
+
+/* Reverse the entire first spread as a unit on the descent. */
+.grid-start:not(.is-direct) + .career .career-layer[data-on="1"] {
+  opacity:var(--entry,0);
+}
+
+/* A shared left edge for each season, including the fixed chapter dock. */
+:root { --season-inset:calc(max(0px,50vw - 660px) + clamp(16px,5vw,64px)); }
+.season-label {
+  display:inline-flex; align-items:center; width:max-content; gap:11px; color:#ff594c;
+  font:700 12px/16px var(--font-mono); letter-spacing:.10em; text-transform:uppercase;
+  text-shadow:0 1px 5px #04070b,0 0 18px #04070b;
+}
+.season-label::before {height:14px; width:2px; background:#ff3326;}
+.climb-intro .season-label {display:flex;}
+@media(max-width:899px),(max-aspect-ratio:23/20){
+  .ledger-turn::before {inset:-14% 0 -14% -4vw;}
+}
+/* The roadside invitation is the Garage heading. It comes up on the
+   driver's left during the descent and keeps travelling with the page. */
+#garage .ledger-turn {
+  isolation:isolate; width:min(50vw,630px); max-width:100%; gap:clamp(9px,1.65svh,17px);
+  margin-bottom:clamp(22px,4.2svh,44px); opacity:1; transform:none; transition:none;
+}
+.ledger-turn::before {inset:-18% max(-5vw,-12%) -18% max(-5vw,-15%); background:radial-gradient(ellipse at 40% 47%,#03070af5 10%,#03070abc 48%,transparent 76%);}
+#garage .ledger-turn h2 {font-size:clamp(42px,min(5.55vw,8.25svh),82px);line-height:.99;letter-spacing:-.012em;text-shadow:0 3px 22px #05080c99;}
+#garage .ledger-turn em {color:#91eaf4;}
+.ledger-invite {
+  display:inline-flex; width:fit-content; gap:14px; align-items:center;
+  font:700 clamp(15px,1.27vw,18px)/1.45 var(--font-body); color:#fff;
+  padding:4px 0 6px; border-bottom:2px solid #fe352a; text-decoration:none;
+}
+.ledger-invite:hover, .ledger-invite:focus-visible {color:#94ecf6; border-color:currentColor;}
+.ledger-invite .arrow {transition:transform 180ms ease;}
+.ledger-invite:hover .arrow {transform:translateY(3px);}
+#featured-build {scroll-margin-top:8px;}
+@media(max-width:899px),(max-aspect-ratio:23/20){
+  #garage .ledger-turn {width:100%;}
+  #garage .ledger-turn h2 {font-size:clamp(36px,10.9vw,58px);}
+}

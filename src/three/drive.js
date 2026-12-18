@@ -1,46 +1,46 @@
-import * as THREE from 'three';
-import { T, clamp01, smooth } from './timeline';
+import { T, clamp01 } from './timeline.js';
 
-/*
-  One drift pass: in from beyond the left edge, sideways across the frame with the nose swung toward the camera,
-  out through the right. The line bows toward the camera in the middle (the car is biggest at the apex), and the
-  slide angle builds on entry, holds with a little driver correction, then eases as the car straightens and leaves.
-*/
-const path = new THREE.CatmullRomCurve3(
-  [
-    new THREE.Vector3(-14, 0, -1.9),
-    new THREE.Vector3(-6.5, 0, -0.2),
-    new THREE.Vector3(0, 0, 0.95),
-    new THREE.Vector3(6.5, 0, 0.45),
-    new THREE.Vector3(14, 0, -1.5),
-  ],
-  false,
-  'centripetal'
-);
-export const PATH_LENGTH = path.getLength();
-const tmp = new THREE.Vector3();
-const tan = new THREE.Vector3();
-
-/** Slide angle in radians (negative = nose toward the camera) at pass progress u in 0..1. */
-export function slideAngle(u) {
-  const build = smooth(0, 0.3, u); // flick: the tail comes round as the car enters
-  const ease = smooth(0.72, 1, u); // straightening out of the slide
-  const wobble = 0.07 * Math.sin((u - 0.3) * Math.PI * 2.6) * smooth(0.25, 0.45, u) * (1 - ease); // driver modulating the angle
-  return -(0.28 + 0.52 * build - 0.42 * ease + wobble);
+// A single broadside pass. The velocity is along +X while the nose points
+// towards the viewer. Keep opposite lock and let the driven wheels overspin.
+export const PATH_LENGTH = 23.6;
+const yaw = .89;
+const slip = yaw - Math.PI/2;
+const speed = PATH_LENGTH / T.driftLen;
+const steer = -slip * .77;
+export function drivePose(t) {
+  const u = clamp01((t-T.driftStart)/T.driftLen);
+  const dist = u*PATH_LENGTH;
+  return {u, x:dist-PATH_LENGTH/2, z:0, yaw, slip, steer, dist,
+    speed:u>0 && u<1 ? speed : 0, slipSpeed: -speed*Math.sin(slip),
+    frontRoll:dist*Math.cos(slip+steer), rearRoll:dist*1.46};
 }
 
-/**
-  Car pose at time t. `slip` is the angle between the body and its direction of travel, `speed` is in metres/second,
-  `dist` is distance travelled along the line (drives the wheel spin), `u` is pass progress.
-*/
-export function drivePose(t) {
-  const u = clamp01((t - T.driftStart) / T.driftLen);
-  const s = u + 0.035 * Math.sin(2 * Math.PI * u); // quick in, a little drag through the slide, quick out
-  path.getPointAt(s, tmp);
-  path.getTangentAt(s, tan);
-  const heading = Math.atan2(tan.x, tan.z);
-  const slip = slideAngle(u);
-  const moving = u > 0 && u < 1; // parked off-screen before and after the pass
-  const speed = moving ? ((1 + 0.22 * Math.cos(2 * Math.PI * u)) * PATH_LENGTH) / T.driftLen : 0;
-  return { x: tmp.x, z: tmp.z, yaw: heading + slip, slip, speed, dist: s * PATH_LENGTH, u };
+// Shift the film gate rather than panning the lens through the car. All
+// points of the body move the same distance in every frame, even at the edges.
+export function driftCamera(p, aspect) {
+  const span = aspect < 1.16 ? 10.4 : 16.1;
+  const distance = 12.4;
+  const shift = (.5-p.u)*(1+6.5/span);
+  return {x:p.x, y:1.54, z:distance, targetY:.73, shift, span,
+    fov:2*Math.atan(span/(2*distance*aspect))*180/Math.PI};
+}
+
+// Near rear contact patch in the same off-axis projection as CameraRig.
+// Account for the horizontal cropping of the portrait/landscape master.
+export function rearContact(t, aspect, crop=1) {
+  const p=drivePose(t);
+  const rig=driftCamera(p,aspect);
+  const c=Math.cos(yaw), s=Math.sin(yaw);
+  const x=-.805*c-1.34*s, z=.805*s-1.34*c;
+  const tilt=Math.atan2(rig.y-rig.targetY,rig.z);
+  const depth=(rig.z-z)*Math.cos(tilt)+rig.y*Math.sin(tilt);
+  return .5 + (x*rig.z/(rig.span*depth)-rig.shift)*crop;
+}
+
+export function paintWake(hero, t, aspect, crop=1) {
+  if (!hero) return;
+  const wheel = rearContact(t,aspect,crop);
+  // Only let the trailing smoke thin out after the rear bumper clears.
+  const clear = clamp01((t-T.driftStart-T.driftLen)/.26);
+  hero.style.setProperty('--wake',(wheel + .38*clear).toFixed(5));
 }

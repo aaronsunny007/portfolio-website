@@ -46,6 +46,7 @@ function patch(m) {
 
 /** Where each line sits, in CSS pixels relative to the canvas box, read from the real heading so the 3D and the HTML can never disagree. */
 function measure(box) {
+  if (!box?.isConnected || !box.parentElement) return null;
   const root = box.parentElement; // .hero-id
   const lines = [...root.querySelectorAll('.hn-ink')];
   if (lines.length < 2) return null;
@@ -77,7 +78,7 @@ function build(layout) {
   return gs;
 }
 
-function Title({ onReady }) {
+function Title({ onReady, run }) {
   const { gl, size, camera, setFrameloop } = useThree();
   const group = useRef();
   const box = useRef(gl.domElement.closest('.title3d'));
@@ -107,6 +108,7 @@ function Title({ onReady }) {
   // measure once the face is loaded and whenever the heading changes size
   useEffect(() => {
     const el = box.current;
+    if (!el?.parentElement) return;
     let dead = false;
     const run = () => {
       if (dead) return;
@@ -123,9 +125,16 @@ function Title({ onReady }) {
     };
   }, []);
 
+  // Reuse the existing GL context, materials and bevel geometry on Replay.
+  useEffect(() => {
+    asleep.current = false;
+    setFrameloop('always');
+  }, [run, setFrameloop]);
+
   // pointer tilt (fine pointers only), and sleep while the hero is off screen
   useEffect(() => {
-    const hero = box.current.closest('.hero');
+    const hero = box.current?.closest('.hero');
+    if (!hero) return;
     const wake = () => {
       asleep.current = false;
       setFrameloop('always');
@@ -163,10 +172,12 @@ function Title({ onReady }) {
     t.x = THREE.MathUtils.damp(t.x, t.tx * w, 5, dt);
     t.y = THREE.MathUtils.damp(t.y, t.ty * w, 5, dt);
     const g = group.current;
-    g.visible = m.p > 0;
+    // Draw the title once behind the dial to compile the lettering before the reveal.
+    // Its HTML wrapper is transparent until the title beat.
+    g.visible = m.p > 0 || (!!geoms && !ready.current);
     g.position.set(m.x, 0, m.z);
     g.rotation.set(m.pitch + t.y * TILT.pitch, m.yaw + t.x * TILT.yaw, 0);
-    U.uSweep.value = -0.12 + 1.24 * m.sweep;
+    U.uSweep.value = -.12 + 1.24 * m.sweep;
     U.uSweepAmt.value = Math.sin(Math.PI * m.sweep);
     U.uEdge.value = m.edge;
     box.current.style.opacity = m.opacity.toFixed(3);
@@ -204,7 +215,7 @@ function Title({ onReady }) {
   );
 }
 
-export default function TitleStage({ onReady }) {
+export default function TitleStage({ onReady, run }) {
   return (
     <div className="title3d" aria-hidden="true">
       <Canvas
@@ -215,7 +226,7 @@ export default function TitleStage({ onReady }) {
         style={{ pointerEvents: 'none' }}
         onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
       >
-        <Title onReady={onReady} />
+        <Title onReady={onReady} run={run} />
       </Canvas>
     </div>
   );

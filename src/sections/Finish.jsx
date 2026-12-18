@@ -34,9 +34,9 @@ export default function Finish() {
       <div className="stopline" aria-hidden="true" />
       <SectionHeader
         id="finish-title"
-        sector="S4 / Finish Line"
-        title="What needs building?"
-        intro="I’m looking for an engineering role where I can own a piece of the work and see it through. Bring the problem, the constraints and the parts that still need figuring out. The code is open. Let’s talk about the work."
+        sector={4}
+        title="Work with Sunny."
+        intro="I’m based in Belfast and looking for work in AI engineering, security or MLOps. If your team is figuring out how to trust an AI system, I’d like to hear what’s getting in the way."
       />
       <div className="reveal">
         <ContactActions />

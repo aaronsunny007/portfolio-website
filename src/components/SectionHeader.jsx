@@ -1,7 +1,9 @@
+import Season from './Season';
+
 export default function SectionHeader({ sector, title, accent, intro, id }) {
   return (
     <header className="sechead">
-      <span className="eyebrow">{sector}</span>
+      <Season number={sector} />
       <h2 id={id}>
         {title} {accent && <em>{accent}</em>}
       </h2>

@@ -165,3 +165,11 @@ test('portfolio evidence is limited to what this checkout uses, and links to a p
   assert.deepEqual(used, ['gsap', 'lenis', 'react', 'threejs', 'vite']);
   assert.match(data.supportProjects.portfolio.repo, /^https:\/\/github\.com\/aaronsunny007\/portfolio-website$/);
 });
+
+test('all catalogue tools can be found by name and broad queries can display every result', () => {
+  for (const item of Object.values(KIT.byId)) {
+    assert.equal(search(KIT, item.name, data.tools.length).items[0].tool.id, item.id);
+  }
+  const results = search(KIT, 'ai', data.tools.length);
+  assert.equal(results.items.length, results.total);
+});

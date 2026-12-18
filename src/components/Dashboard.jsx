@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { transmission } from '../three/launch';
 import { view } from '../three/journey';
 import { LEDS, ledRed, lit, drawTach, mono } from './tach';
 
@@ -6,7 +7,6 @@ import { LEDS, ledRed, lit, drawTach, mono } from './tach';
 // It is the one thing in front of the page, so copy scrolls up behind it instead of across the gauges, and the cards stop above it.
 // Gears and the tachometer follow how fast the scene is moving: the needle climbs through each gear, drops at each shift, and settles
 // to idle with the car at rest (N). Nothing here is random, and nothing runs on its own clock: the night scene's frame loop calls draw().
-const GEAR_AT = [0.02, 0.17, 0.33, 0.5, 0.68, 0.86, 1.01]; // speed (0..1) at which each of the six gears starts and ends
 const W = 640;
 const H = 240;
 const SCALE = 1.5;
@@ -181,15 +181,7 @@ export default function Dashboard() {
       const dt = Math.min(dtRaw, 0.05);
       // the readout eases toward the scene's speed, so the number, the gear and the needle move together and never flicker
       st.sp += (view.speed - st.sp) * (dt ? Math.min(1, dt * 8) : 1);
-      const sp = st.sp;
-      // pick the gear with a little hysteresis, so it does not chatter at a boundary
-      let gear = st.gear;
-      if (sp < 0.012) gear = 0;
-      else {
-        if (!gear) gear = 1;
-        while (gear < 6 && sp > GEAR_AT[gear] + 0.015) gear++;
-        while (gear > 1 && sp < GEAR_AT[gear - 1] - 0.015) gear--;
-      }
+      const { gear, target, kmh } = transmission(st.sp, st.gear);
       if (gear !== st.gear) st.flash = 1;
       st.gear = gear;
       st.flash = Math.max(0, st.flash - dt / FLASH_S);
@@ -197,14 +189,13 @@ export default function Dashboard() {
         st.bootAt ??= performance.now(); // wall clock, so a slow frame cannot stretch it; once: it does not start again
         st.boot = Math.min(1, (performance.now() - st.bootAt) / (BOOT_S * 1000));
       }
-      const lo = gear ? GEAR_AT[gear - 1] : 0;
-      const hi = gear ? GEAR_AT[gear] : 1;
-      const target = gear ? 0.3 + 0.62 * Math.min(1, Math.max(0, (sp - lo) / (hi - lo))) : 0.16;
       st.rpm += (target - st.rpm) * (dt ? Math.min(1, dt * 9) : 1);
-      const kmh = Math.round(sp * 150);
+
       const key = `${Math.round(st.rpm * 80)}|${gear}|${kmh}|${Math.round(st.flash * 8)}|${Math.round(st.boot * 24)}`;
       if (key !== st.key) {
         st.key = key;
+        el.dataset.gear = gear || 'N';
+        el.dataset.kmh = kmh;
         drawCluster(g, st.rpm, gear, kmh, st);
       }
       // it rises from below the screen as the hero leaves (opaque throughout, so copy never shows through the gauges)

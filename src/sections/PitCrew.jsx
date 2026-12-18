@@ -7,21 +7,39 @@ import useReveal from '../components/useReveal';
 
 const BASE = import.meta.env.BASE_URL; // the site may be served from a sub-path (GitHub Pages)
 
-// A night-time pit stop: a motorsport-style pass, a short statement, three project references. Three columns when there is room,
-// each at its own height; the references drop under the statement when it is tight. Natural document flow, so it never sits behind the cockpit.
 export default function PitCrew() {
   const ref = useReveal();
   const { pass, statement, references } = profile;
 
   return (
     <section className="section pit" id="pit-crew" aria-labelledby="pit-crew-title" ref={ref}>
-      <SectionHeader id="pit-crew-title" sector="S1 / Pit Crew" title="Behind the wheel." />
       <div className="pit-bay reveal">
+        <div className="pit-story">
+          <SectionHeader id="pit-crew-title" sector={1} title="Behind the wheel." />
+          <div className="pit-statement">
+            <h3 className="pit-lead">{statement.lead} <em>{statement.question}</em></h3>
+            <p>{statement.body}</p>
+            <p className="pit-off">{statement.off}</p>
+          </div>
+          <div className="pit-proof">
+            <ul className="pit-refs" aria-label="Selected project repositories">
+              {references.map(r => {
+                const p = projects.find(x => x.slug === r.slug);
+                return <li key={r.slug}>
+                  <a href={p.repo} target="_blank" rel="noreferrer" title={r.question + " " + r.line} className="pit-ref-name">
+                    {p.title}<Arrow />
+                  </a>
+                </li>;
+              })}
+            </ul>
+            <a className="pit-tools" href="#tools">Skills &amp; tools <Arrow kind="down" /></a>
+          </div>
+        </div>
         <div className="pass" role="group" aria-label={`${profile.first} ${profile.last}, driver pass`}>
           <div className="pass-sheet">
             <span className="pass-slot" aria-hidden="true" />
             <div className="pass-photo">
-              <img src={BASE + pass.src} alt={pass.alt} width="900" height="1200" loading="lazy" decoding="async" style={{ '--pos': pass.pos, '--zoom': pass.zoom }} />
+              <img src={BASE + pass.src} alt={pass.alt} width="1122" height="1402" loading="lazy" decoding="async" style={{ '--pos': pass.pos, '--zoom': pass.zoom }} />
             </div>
             <div className="pass-text">
               <span className="pass-name">
@@ -36,29 +54,6 @@ export default function PitCrew() {
           </div>
         </div>
 
-        <div className="pit-statement">
-          <h3 className="pit-lead">{statement.lead}</h3>
-          {statement.body.map((p) => (
-            <p key={p}>{p}</p>
-          ))}
-          <p className="pit-off">{statement.off}</p>
-        </div>
-
-        <ul className="pit-refs" aria-label="Projects that show how I work">
-          {references.map((r) => {
-            const p = projects.find((x) => x.slug === r.slug);
-            return (
-              <li key={r.slug}>
-                <a href={p.repo} target="_blank" rel="noreferrer" className="pit-ref-name">
-                  {p.title}
-                  <Arrow />
-                </a>
-                <span className="pit-ref-q">{r.question}</span>
-                <span className="pit-ref-line">{r.line}</span>
-              </li>
-            );
-          })}
-        </ul>
       </div>
       <Toolkit />
     </section>
